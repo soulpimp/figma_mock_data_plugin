@@ -13,7 +13,9 @@ figma.showUI(__html__, {
 // ---------------------------------------------------------------------------
 
 // User Card Template
-async function createUserComponent() {
+async function createUserComponent(avatarStyle: string = 'photo') {
+  const imageUrl = getAvatarUrl(avatarStyle, 'single_user_card', 0);
+  const imageBytes = await fetchImageViaUI(imageUrl);
   const card = figma.createFrame();
   card.name = "User Card";
   card.resize(280, 120);
@@ -71,6 +73,11 @@ async function createUserComponent() {
   card.appendChild(avatar);
   card.appendChild(textGroup);
 
+  if (imageBytes && avatar) {
+     const imageHash = figma.createImage(imageBytes).hash;
+     avatar.fills = [{ type: 'IMAGE', scaleMode: 'FILL', imageHash }];
+  }
+
   try {
     const [dynamicRecord] = await generateMockDataWithAvatars('user_profile', 1);
 
@@ -87,8 +94,10 @@ async function createUserComponent() {
 }
 
 // Product Template
-async function createProductComponent() {
-const card = figma.createFrame();
+async function createProductComponent(avatarStyle: string = 'picsum]') {
+  const imageUrl = getAvatarUrl(avatarStyle, 'single_product_card', 0);
+  const imageBytes = await fetchImageViaUI(imageUrl);
+  const card = figma.createFrame();
   card.name = "Product Card";
   card.resize(220, 280);
   card.cornerRadius = 8;
@@ -171,12 +180,24 @@ const card = figma.createFrame();
   card.appendChild(footerRow);
 
   const [productRecord] = generateMockData('product_catalog', 1);
+
   if (productRecord) {
-    const productImageUrl = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=300&q=80';
+    const seed = productRecord.name || productRecord.id || 'single_product_card';
+    const productImageUrl = getAvatarUrl(avatarStyle, String(seed), 0);
     const imageBytes = await fetchImageViaUI(productImageUrl);
-    if (imageBytes) productRecord.image = imageBytes;
+
+    if (imageBytes) {
+      productRecord.image = imageBytes;
+    }
 
     await populateContainer(card, productRecord);
+  }
+
+  if (imageBytes) {
+    const imageHash = figma.createImage(imageBytes).hash;
+    imageNode.fills = [{ type: 'IMAGE', scaleMode: 'FILL', imageHash }];
+  } else {
+    imageNode.fills = [{ type: 'SOLID', color: { r: 0.90, g: 0.92, b: 0.95 } }];
   }
 
   const component = figma.createComponentFromNode(card);
@@ -825,23 +846,59 @@ async function handleAddTableRows(count: number) {
   figma.notify(`Appended ${count} row(s) to ${tableFrame.name}!`);
 }
 
-async function handleApplyCustomJson(dataArray: any[]) {
-  if (!Array.isArray(dataArray) || dataArray.length === 0) {
-    figma.notify("Please provide a valid, non-empty JSON array.", { error: true });
+type ContainerNode = FrameNode | ComponentNode | InstanceNode | GroupNode;
+
+function isContainerNode(node: SceneNode): node is ContainerNode {
+  return (
+    node.type === 'FRAME' ||
+    node.type === 'COMPONENT' ||
+    node.type === 'INSTANCE' ||
+    node.type === 'GROUP'
+  );
+}
+
+async function handleApplyCustomJson(records: Record<string, any>[]) {
+  if (!Array.isArray(records) || records.length === 0) {
+    figma.notify('No valid JSON records received.', { error: true });
     return;
   }
 
-  const selection = figma.currentPage.selection;
-  if (selection.length === 0) {
-    figma.notify("Please select target nodes on the canvas to apply custom JSON.", { error: true });
+  const targets = figma.currentPage.selection.filter(isContainerNode);
+
+  if (targets.length === 0) {
+    figma.notify('Select at least one Frame, Component, or Instance on the canvas.', {
+      error: true
+    });
     return;
   }
 
-  for (let i = 0; i < Math.min(dataArray.length, selection.length); i++) {
-    await populateContainer(selection[i], dataArray[i]);
+  const count = Math.min(targets.length, records.length);
+
+  for (let i = 0; i < count; i++) {
+    const target = targets[i];
+    // Clone record so we don't mutate raw payload references
+    const record = { ...records[i] };
+
+    // Optional: if user provided an image/avatar URL string in JSON, fetch bytes via UI
+    for (const key of ['avatar', 'image', 'photo', 'thumbnail']) {
+      if (typeof record[key] === 'string' && record[key].startsWith('http')) {
+        const bytes = await fetchImageViaUI(record[key]);
+        if (bytes) {
+          record[key] = bytes;
+        }
+      }
+    }
+
+    await populateContainer(target, record);
   }
 
-  figma.notify(`Applied custom JSON to ${Math.min(dataArray.length, selection.length)} item(s)!`);
+  if (targets.length > records.length) {
+    figma.notify(
+      `Populated ${count} of ${targets.length} selected layers (JSON array had ${records.length} items).`
+    );
+  } else {
+    figma.notify(`Applied custom data to ${count} ${count === 1 ? 'layer' : 'layers'}.`);
+  }
 }
 
 // Msg router
@@ -849,11 +906,11 @@ async function handleApplyCustomJson(dataArray: any[]) {
 figma.ui.onmessage = async (msg: any, props?: any) => {
   try {
     if (msg.type === 'CREATE_TEMPLATE_CARD') {
-      await createUserComponent();
+      await createUserComponent(msg.avatarStyle || 'photo');
     } else if (msg.type === 'RESIZE_WINDOW') {
       figma.ui.resize(msg.width, msg.height);
     } else if (msg.type === 'CREATE_TEMPLATE_PRODUCT') {
-      await createProductComponent();
+      await createProductComponent(msg.avatarStyle || 'picsum');
     } else if (msg.type === 'CREATE_TEMPLATE_TABLE') {
       await createTableComponent(msg.rowCount || 5);
     } else if (msg.type === 'ADD_TABLE_ROWS') {
@@ -868,7 +925,7 @@ figma.ui.onmessage = async (msg: any, props?: any) => {
         msg
       );
     } else if (msg.type === 'APPLY_CUSTOM_JSON') {
-      await handleApplyCustomJson(msg.data || []);
+      await handleApplyCustomJson(msg.records);
     }
   } catch (err) {
     console.error("Error executing command:", err);
