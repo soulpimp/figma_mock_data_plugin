@@ -221,6 +221,8 @@ async function createTableComponent(initialRows: number = 5) {
   const header = figma.createFrame();
   header.name = "Table Header";
   header.layoutMode = "HORIZONTAL";
+  header.primaryAxisSizingMode = "AUTO";
+  header.counterAxisSizingMode = "AUTO";
   header.paddingLeft = 16;
   header.paddingRight = 16;
   header.paddingTop = 12;
@@ -264,6 +266,8 @@ async function createTableRowNode(
   const row = figma.createFrame();
   row.name = "Table Row";
   row.layoutMode = "HORIZONTAL";
+  row.primaryAxisSizingMode = "AUTO";
+  row.counterAxisSizingMode = "AUTO";
   row.paddingLeft = 16;
   row.paddingRight = 16;
   row.paddingTop = 12;
@@ -272,6 +276,12 @@ async function createTableRowNode(
   row.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }];
   row.strokes = [{ type: 'SOLID', color: { r: 0.94, g: 0.94, b: 0.96 } }];
   row.strokeWeight = 1;
+  // Use a single bottom divider so header and row content boxes stay aligned.
+  row.strokesIncludedInLayout = false;
+  row.strokeTopWeight = 0;
+  row.strokeLeftWeight = 0;
+  row.strokeRightWeight = 0;
+  row.strokeBottomWeight = 1;
 
   const keys = ['id', 'amount', 'status', 'date'];
 
