@@ -69,33 +69,8 @@ function notifyWindowResize() {
   });
 }
 
-function setupAccordions() {
-  const accordionHeaders = document.querySelectorAll('.accordion-header');
-
-  accordionHeaders.forEach((header) => {
-    header.addEventListener('click', () => {
-      const parentItem = header.parentElement;
-      if (!parentItem) return;
-
-      const isAlreadyActive = parentItem.classList.contains('active');
-
-      document.querySelectorAll('.accordion-item').forEach((item) => {
-        item.classList.remove('active');
-      });
-
-      if (!isAlreadyActive) {
-        parentItem.classList.add('active');
-      }
-
-      notifyWindowResize();
-    });
-  });
-
-  // Open the first section (Single Template) by default
-  const defaultActive = document.querySelector('.accordion-item');
-  defaultActive?.classList.add('active');
-  notifyWindowResize();
-}
+// Native <details> accordions emit "toggle" (it does not bubble, hence capture).
+document.addEventListener('toggle', () => notifyWindowResize(), { capture: true });
 
 // 3. Single DOMContentLoaded Entry Point
 document.addEventListener('DOMContentLoaded', () => {
@@ -105,19 +80,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const avatarStyleSelect = document.getElementById('avatarStyle') as HTMLSelectElement | null;
   const tableOptions = document.getElementById('table-options') as HTMLDivElement | null;
   const initialRowsInput = document.getElementById('initial-rows') as HTMLInputElement | null;
-  const btnTemplate = document.getElementById('btn-template') as HTMLButtonElement | null;
+  const formTemplate = document.getElementById('form-template') as HTMLFormElement | null;
 
   // Elements: Batch & Selection Section
   const schemaSelect = document.getElementById('schema-select') as HTMLSelectElement | null;
   const batchCountInput = document.getElementById('batch-count') as HTMLInputElement | null;
-  const btnBatchCreate = document.getElementById('btn-batch-create') as HTMLButtonElement | null;
-  const btnPopulateExisting = document.getElementById('btn-populate-existing') as HTMLButtonElement | null;
+  const formBatch = document.getElementById('form-batch') as HTMLFormElement | null;
   const btnAddRows = document.getElementById('btn-add-rows') as HTMLButtonElement | null;
 
   // Elements: Custom JSON Section
   const jsonInput = document.getElementById('json-input') as HTMLTextAreaElement | null;
   const jsonError = document.getElementById('json-error') as HTMLElement | null;
-  const btnCustom = document.getElementById('btn-custom') as HTMLButtonElement | null;
+  const formCustom = document.getElementById('form-custom') as HTMLFormElement | null;
   const btnLoadSample = document.getElementById('btn-load-sample') as HTMLButtonElement | null;
 
   // Read a number input using native constraint data, falling back when empty/invalid.
@@ -180,11 +154,14 @@ document.addEventListener('DOMContentLoaded', () => {
       btnAddRows.hidden = !isDataTable;
     }
 
+    if (initialRowsInput) {
+      // Disabled controls are excluded from native constraint validation.
+      initialRowsInput.disabled = !isDataTable;
+    }
+
     notifyWindowResize();
   }
 
-  // Initialize accordions & template visibility AFTER all const declarations
-  setupAccordions();
   updateTemplateControls();
 
   // Observe container size changes (e.g., manual textarea resizing)
@@ -196,7 +173,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Action 1: Single Template
   templateSelect?.addEventListener('change', updateTemplateControls);
 
-  btnTemplate?.addEventListener('click', () => {
+  formTemplate?.addEventListener('submit', (event) => {
+    event.preventDefault();
+
     const template = templateSelect?.value || 'user_card';
     const avatarStyle = avatarStyleSelect?.value || 'photo';
 
@@ -211,50 +190,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Action 2: Batch Generate
-  btnBatchCreate?.addEventListener('click', () => {
+  // Actions 2-4: Batch Generate, Populate Selected, Add Rows
+  formBatch?.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const action = (event.submitter as HTMLButtonElement | null)?.value;
     const schema = schemaSelect?.value || 'user_profile';
-    const count = readCount(batchCountInput, 6);
+    const fallback = action === 'rows' ? 3 : action === 'populate' ? 5 : 6;
+    const count = readCount(batchCountInput, fallback);
     if (count === null) return;
 
-    parent.postMessage(
-      {
-        pluginMessage: {
-          type: 'BATCH_CREATE_COMPONENTS',
-          schema,
-          count,
-          avatarStyle: avatarStyleSelect?.value || 'photo'
-        }
-      },
-      '*'
-    );
-  });
-
-  // Action 3: Populate Selected Nodes
-  const handlePopulate = () => {
-    const schema = schemaSelect?.value || 'user_profile';
-    const count = readCount(batchCountInput, 5);
-    if (count === null) return;
-
-    parent.postMessage(
-      {
-        pluginMessage: {
-          type: 'GENERATE_CUSTOM_DATA',
-          schema,
-          count
-        }
-      },
-      '*'
-    );
-  };
-
-  btnPopulateExisting?.addEventListener('click', handlePopulate);
-
-  // Action 4: Add Rows to Selected Table
-  btnAddRows?.addEventListener('click', () => {
-    const rowCount = readCount(batchCountInput, 3);
-    if (rowCount === null) return;
-    parent.postMessage({ pluginMessage: { type: 'ADD_TABLE_ROWS', count: rowCount } }, '*');
+    if (action === 'populate') {
+      parent.postMessage({ pluginMessage: { type: 'GENERATE_CUSTOM_DATA', schema, count } }, '*');
+    } else if (action === 'rows') {
+      parent.postMessage({ pluginMessage: { type: 'ADD_TABLE_ROWS', count } }, '*');
+    } else {
+      parent.postMessage(
+        {
+          pluginMessage: {
+            type: 'BATCH_CREATE_COMPONENTS',
+            schema,
+            count,
+            avatarStyle: avatarStyleSelect?.value || 'photo'
+          }
+        },
+        '*'
+      );
+    }
   });
 
   // Action 5: Custom JSON Data (Validation + Sample Loader)
@@ -277,7 +239,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setJsonError(null);
   });
 
-  btnCustom?.addEventListener('click', () => {
+  formCustom?.addEventListener('submit', (event) => {
+    event.preventDefault();
     if (!jsonInput) return;
 
     const raw = jsonInput.value.trim();
