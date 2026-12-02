@@ -184,10 +184,6 @@ async function createProductComponent(avatarStyle: string = 'picsum') {
   const [productRecord] = generateMockData('product_catalog', 1);
 
   if (productRecord) {
-    const seed = productRecord.name || productRecord.id || 'single_product_card';
-    const productImageUrl = getAvatarUrl(avatarStyle, String(seed), 0);
-    const imageBytes = await fetchImageViaUI(productImageUrl);
-
     if (imageBytes) {
       productRecord.image = imageBytes;
     }
@@ -780,7 +776,7 @@ async function handlePopulateSelection(schema: string, count: number) {
 
   for (let i = 0; i < Math.min(count, selection.length); i++) {
     const imageUrl = getAvatarUrl(
-      schema === 'user_profile' ? 'photo' : 'picsum',
+      schema === 'user_profile' ? 'avataaars' : 'picsum',
       `Populate${i}`,
       i
     );

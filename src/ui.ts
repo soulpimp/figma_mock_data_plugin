@@ -1,9 +1,15 @@
 import cssText from './ui.css';
 
 // Constructable stylesheets avoid a render-blocking <style> element.
-const styleSheet = new CSSStyleSheet();
-styleSheet.replaceSync(cssText);
-document.adoptedStyleSheets = [...document.adoptedStyleSheets, styleSheet];
+try {
+  const styleSheet = new CSSStyleSheet();
+  styleSheet.replaceSync(cssText);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, styleSheet];
+} catch {
+  const styleEl = document.createElement('style');
+  styleEl.textContent = cssText;
+  document.head.appendChild(styleEl);
+}
 
 const IMAGE_FETCH_TIMEOUT_MS = 15_000;
 
@@ -52,13 +58,13 @@ const FIXED_WIDTH = 350;
 const MIN_HEIGHT = 400;
 const MAX_HEIGHT = 600;
 
-let resizeFrame = 0;
+let resizeFrame: number | null = null;
 
 function notifyWindowResize() {
-  if (resizeFrame !== 0) return;
+  if (resizeFrame !== null) return;
 
   resizeFrame = requestAnimationFrame(() => {
-    resizeFrame = 0;
+    resizeFrame = null;
 
     const appEl = document.getElementById('app') || document.body;
     if (!appEl) return;
