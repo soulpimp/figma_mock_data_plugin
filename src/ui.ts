@@ -1,55 +1,65 @@
 import cssText from './ui.css';
 
-const styleEl = document.createElement('style');
-styleEl.textContent = cssText;
-document.head.appendChild(styleEl);
+// Constructable stylesheets avoid a render-blocking <style> element.
+const styleSheet = new CSSStyleSheet();
+styleSheet.replaceSync(cssText);
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, styleSheet];
+
+const IMAGE_FETCH_TIMEOUT_MS = 15_000;
 
 // 1. Network and Image Fetch Listener
-window.onmessage = async (event: MessageEvent) => {
+window.addEventListener('message', async (event: MessageEvent) => {
   const msg = event.data?.pluginMessage;
+  if (msg?.type !== 'FETCH_IMAGE') return;
 
-  if (msg && msg.type === 'FETCH_IMAGE') {
-    try {
-      const response = await fetch(msg.url);
-      if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+  try {
+    const response = await fetch(msg.url, {
+      signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS)
+    });
+    if (!response.ok) throw new Error(`HTTP error ${response.status}`);
 
-      const buffer = await response.arrayBuffer();
-      const bytes = Array.from(new Uint8Array(buffer));
+    const buffer = await response.arrayBuffer();
+    const bytes = Array.from(new Uint8Array(buffer));
 
-      parent.postMessage(
-        {
-          pluginMessage: {
-            type: 'FETCH_IMAGE_SUCCESS',
-            url: msg.url,
-            bytes,
-            requestId: msg.requestId
-          }
-        },
-        '*'
-      );
-    } catch (err) {
-      console.warn('Failed to fetch image in UI thread:', err);
-      parent.postMessage(
-        {
-          pluginMessage: {
-            type: 'FETCH_IMAGE_ERROR',
-            url: msg.url,
-            requestId: msg.requestId
-          }
-        },
-        '*'
-      );
-    }
+    parent.postMessage(
+      {
+        pluginMessage: {
+          type: 'FETCH_IMAGE_SUCCESS',
+          url: msg.url,
+          bytes,
+          requestId: msg.requestId
+        }
+      },
+      '*'
+    );
+  } catch (err) {
+    console.warn('Failed to fetch image in UI thread:', err);
+    parent.postMessage(
+      {
+        pluginMessage: {
+          type: 'FETCH_IMAGE_ERROR',
+          url: msg.url,
+          requestId: msg.requestId
+        }
+      },
+      '*'
+    );
   }
-};
+});
 
 // 2. Dynamic Window Resizing
 const FIXED_WIDTH = 350;
 const MIN_HEIGHT = 400;
 const MAX_HEIGHT = 600;
 
+let resizeFrame = 0;
+
 function notifyWindowResize() {
-  requestAnimationFrame(() => {
+  if (resizeFrame !== 0) return;
+
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = 0;
+
     const appEl = document.getElementById('app') || document.body;
     if (!appEl) return;
 

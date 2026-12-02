@@ -9,9 +9,7 @@
     "allowedDomains": [
       "https://api.dicebear.com",
       "https://i.pravatar.cc",
-      "https://picsum.photos",
-      "https://images.unsplash.com",
-      "https://cdn.jsdelivr.net"
+      "https://picsum.photos"
     ],
     "reasoning": "Generates Mock User, Product and Tabular data to help make more realistic component layouts."
   }

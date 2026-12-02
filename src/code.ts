@@ -1,10 +1,12 @@
 /// <reference types="@figma/plugin-typings" />
 import { faker } from '@faker-js/faker';
 
-figma.showUI(__html__, { 
-  width: 300,
+type MockRecord = Record<string, unknown>;
+
+figma.showUI(__html__, {
+  width: 350,
   height: 500,
-  themeColors: true, 
+  themeColors: true,
 });
 
 
@@ -251,7 +253,7 @@ async function createTableComponent(initialRows: number = 5) {
 
   const records = generateMockData('financial_table', initialRows);
   for (let i = 0; i < initialRows; i++) {
-    const rowNode = await createTableRowNode(columns, records[i]);
+    const rowNode = await createTableRowNode(columns, records[i] ?? {});
     table.appendChild(rowNode);
   }
 
@@ -260,8 +262,8 @@ async function createTableComponent(initialRows: number = 5) {
 }
 
 async function createTableRowNode(
-  columns: Array<{ title: string; width: number }>, 
-  recordData: Record<string, any>
+  columns: Array<{ title: string; width: number }>,
+  recordData: MockRecord
 ): Promise<FrameNode> {
   const row = figma.createFrame();
   row.name = "Table Row";
@@ -474,7 +476,7 @@ async function buildDefaultProductCardNode(): Promise<FrameNode> {
 
 // Data gen
 
-function generateMockData(schema: string, count: number): Array<Record<string, any>> {
+function generateMockData(schema: string, count: number): MockRecord[] {
   const records = [];
 
   for (let i = 0; i < count; i++) {
@@ -527,11 +529,11 @@ function getAvatarUrl(style: string, seed: string, index: number = 0): string {
 }
 
 async function generateMockDataWithAvatars(
-  schema: string, 
+  schema: string,
   count: number,
-  msgPayLoad?:any
-): Promise<Record<string, any>[]> {
-  const records: Record<string, any>[] = [];
+  msgPayLoad?: { avatarStyle?: string }
+): Promise<MockRecord[]> {
+  const records: MockRecord[] = [];
   const avatarStyle = msgPayLoad?.avatarStyle || 'photo';
   for (let i = 0; i < count; i++) {
     if (schema === 'user_profile') {
@@ -551,35 +553,23 @@ async function generateMockDataWithAvatars(
   return records;
 }
 
+const IMAGE_FETCH_TIMEOUT_MS = 20_000;
+const pendingImageRequests = new Map<string, (bytes: Uint8Array | null) => void>();
+let imageRequestSequence = 0;
+
 function fetchImageViaUI(url: string): Promise<Uint8Array | null> {
   return new Promise((resolve) => {
-    const requestId = Math.random().toString(36).substring(7);
-    const originalOnMessage = figma.ui.onmessage;
+    const requestId = `img-${Date.now()}-${imageRequestSequence++}`;
+    const timeoutId = setTimeout(() => {
+      if (pendingImageRequests.delete(requestId)) resolve(null);
+    }, IMAGE_FETCH_TIMEOUT_MS);
 
-    figma.ui.onmessage = (msg: any, props: OnMessageProperties) => {
-      if (
-        (msg.type === 'FETCH_IMAGE_SUCCESS' || msg.type === 'FETCH_IMAGE_ERROR') &&
-        msg.requestId === requestId
-      ) {
-        figma.ui.onmessage = originalOnMessage;
-
-        if (msg.type === 'FETCH_IMAGE_SUCCESS') {
-          resolve(new Uint8Array(msg.bytes));
-        } else {
-          resolve(null);
-        }
-      }
-
-      if (originalOnMessage) {
-        originalOnMessage(msg, props);
-      }
-    };
-
-    figma.ui.postMessage({
-      type: 'FETCH_IMAGE',
-      url: url,
-      requestId: requestId
+    pendingImageRequests.set(requestId, (bytes) => {
+      clearTimeout(timeoutId);
+      resolve(bytes);
     });
+
+    figma.ui.postMessage({ type: 'FETCH_IMAGE', url, requestId });
   });
 }
 
@@ -617,7 +607,7 @@ async function setNodeText(node: TextNode, text: string) {
   node.characters = String(text);
 }
 
-async function populateContainer(container: SceneNode, data: Record<string, any>) {
+async function populateContainer(container: SceneNode, data: MockRecord) {
   if (container.type === "INSTANCE") {
     const props = container.componentProperties;
     for (const [propName, propVal] of Object.entries(props)) {
@@ -672,7 +662,11 @@ function positionOnCanvas(node: SceneNode) {
 
 // Handlers
 
-async function handleBatchCreateComponents(schema: string, count: number, msgPayLoad?: any) {
+async function handleBatchCreateComponents(
+  schema: string,
+  count: number,
+  msgPayLoad?: { avatarStyle?: string }
+) {
   try {
     figma.notify(`Generating batch of ${count} ${schema} items...`);
 
@@ -725,9 +719,7 @@ async function handleBatchCreateComponents(schema: string, count: number, msgPay
 
     for (let i = 0; i < count; i++) {
       const seed = `BatchUser_${i}_${Date.now()}`;
-      const imageUrl = schema === 'user_profile'
-        ? getAvatarUrl(avatarStyle, seed)
-        : 'https://picsum.photos/300/300';
+      const imageUrl = getAvatarUrl(schema === 'user_profile' ? avatarStyle : 'picsum', seed);
 
       const imageBytes = await fetchImageViaUI(imageUrl);
       if (imageBytes && records[i]) {
@@ -769,8 +761,9 @@ async function handleBatchCreateComponents(schema: string, count: number, msgPay
     figma.notify(`Successfully created ${count} batch items!`);
 
   } catch (err) {
-    console.error("Batch Creation Failed:", err);
-    figma.notify(`Failed to generate batch: ${err}`, { error: true });
+    console.error('Batch creation failed:', err);
+    const message = err instanceof Error ? err.message : String(err);
+    figma.notify(`Failed to generate batch: ${message}`, { error: true });
   }
 }
 
@@ -786,9 +779,11 @@ async function handlePopulateSelection(schema: string, count: number) {
   const records = generateMockData(schema, count);
 
   for (let i = 0; i < Math.min(count, selection.length); i++) {
-    const imageUrl = schema === 'user_profile'
-      ? `https://api.dicebear.com/7.x/avataaars/png?seed=UserPopulate${i}`
-      : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=300&q=80';
+    const imageUrl = getAvatarUrl(
+      schema === 'user_profile' ? 'photo' : 'picsum',
+      `Populate${i}`,
+      i
+    );
 
     const imageBytes = await fetchImageViaUI(imageUrl);
     if (imageBytes && records[i]) {
@@ -857,7 +852,7 @@ function isContainerNode(node: SceneNode): node is ContainerNode {
   );
 }
 
-async function handleApplyCustomJson(records: Record<string, any>[]) {
+async function handleApplyCustomJson(records: MockRecord[]) {
   if (!Array.isArray(records) || records.length === 0) {
     figma.notify('No valid JSON records received.', { error: true });
     return;
@@ -879,10 +874,11 @@ async function handleApplyCustomJson(records: Record<string, any>[]) {
     // Clone record so we don't mutate raw payload references
     const record = { ...records[i] };
 
-    // Optional: if user provided an image/avatar URL string in JSON, fetch bytes via UI
+    // Optional: if the user provided an image/avatar URL string in JSON, fetch bytes via UI
     for (const key of ['avatar', 'image', 'photo', 'thumbnail']) {
-      if (typeof record[key] === 'string' && record[key].startsWith('http')) {
-        const bytes = await fetchImageViaUI(record[key]);
+      const value = record[key];
+      if (typeof value === 'string' && value.startsWith('http')) {
+        const bytes = await fetchImageViaUI(value);
         if (bytes) {
           record[key] = bytes;
         }
@@ -903,12 +899,36 @@ async function handleApplyCustomJson(records: Record<string, any>[]) {
 
 // Msg router
 
-figma.ui.onmessage = async (msg: any, props?: any) => {
+type PluginMessage = {
+  type: string;
+  url?: string;
+  requestId?: string;
+  bytes?: number[];
+  avatarStyle?: string;
+  schema?: string;
+  count?: number;
+  rowCount?: number;
+  width?: number;
+  height?: number;
+  records?: MockRecord[];
+};
+
+figma.ui.onmessage = async (msg: PluginMessage, _props: OnMessageProperties) => {
   try {
+    // Image responses resolve the matching pending request and never reach the command router.
+    if (msg.type === 'FETCH_IMAGE_SUCCESS' || msg.type === 'FETCH_IMAGE_ERROR') {
+      const resolve = msg.requestId ? pendingImageRequests.get(msg.requestId) : undefined;
+      if (resolve && msg.requestId) {
+        pendingImageRequests.delete(msg.requestId);
+        resolve(msg.type === 'FETCH_IMAGE_SUCCESS' ? new Uint8Array(msg.bytes ?? []) : null);
+      }
+      return;
+    }
+
     if (msg.type === 'CREATE_TEMPLATE_CARD') {
       await createUserComponent(msg.avatarStyle || 'photo');
     } else if (msg.type === 'RESIZE_WINDOW') {
-      figma.ui.resize(msg.width, msg.height);
+      figma.ui.resize(msg.width ?? 350, msg.height ?? 500);
     } else if (msg.type === 'CREATE_TEMPLATE_PRODUCT') {
       await createProductComponent(msg.avatarStyle || 'picsum');
     } else if (msg.type === 'CREATE_TEMPLATE_TABLE') {
@@ -918,17 +938,13 @@ figma.ui.onmessage = async (msg: any, props?: any) => {
     } else if (msg.type === 'GENERATE_CUSTOM_DATA') {
       await handlePopulateSelection(msg.schema || 'user_profile', msg.count || 5);
     } else if (msg.type === 'BATCH_CREATE_COMPONENTS') {
-      // Pass msg as the 3rd argument so avatarStyle and imageProvider are accessible
-      await handleBatchCreateComponents(
-        msg.schema || 'user_profile', 
-        msg.count || 6, 
-        msg
-      );
+      await handleBatchCreateComponents(msg.schema || 'user_profile', msg.count || 6, msg);
     } else if (msg.type === 'APPLY_CUSTOM_JSON') {
-      await handleApplyCustomJson(msg.records);
+      await handleApplyCustomJson(msg.records ?? []);
     }
   } catch (err) {
-    console.error("Error executing command:", err);
-    figma.notify(`Plugin Error: ${err}`, { error: true });
+    console.error('Error executing command:', err);
+    const message = err instanceof Error ? err.message : String(err);
+    figma.notify(`Plugin Error: ${message}`, { error: true });
   }
 };
