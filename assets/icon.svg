@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Mock Data Generator icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C6BFF"/>
+      <stop offset="1" stop-color="#4630C9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <circle cx="820" cy="180" r="260" fill="#ffffff" opacity="0.10"/>
+  <circle cx="160" cy="900" r="220" fill="#ffffff" opacity="0.06"/>
+
+  <rect x="208" y="208" width="278" height="278" rx="64" fill="#ffffff"/>
+  <rect x="538" y="208" width="278" height="278" rx="64" fill="#ffffff" opacity="0.72"/>
+  <rect x="208" y="538" width="278" height="278" rx="64" fill="#ffffff" opacity="0.72"/>
+  <rect x="538" y="538" width="278" height="278" rx="64" fill="#ffffff"/>
+
+  <circle cx="347" cy="305" r="48" fill="#6D5EF8"/>
+  <rect x="270" y="378" width="154" height="22" rx="11" fill="#CFC8FF"/>
+  <rect x="270" y="418" width="106" height="18" rx="9" fill="#E2DEFF"/>
+
+  <rect x="600" y="600" width="154" height="22" rx="11" fill="#6D5EF8"/>
+  <rect x="600" y="646" width="154" height="16" rx="8" fill="#CFC8FF"/>
+  <rect x="600" y="680" width="120" height="16" rx="8" fill="#E2DEFF"/>
+  <rect x="600" y="714" width="140" height="16" rx="8" fill="#E2DEFF"/>
+
+  <path d="M790 120 L806 166 L852 182 L806 198 L790 244 L774 198 L728 182 L774 166 Z" fill="#ffffff" opacity="0.92"/>
+</svg>

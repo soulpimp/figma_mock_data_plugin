@@ -42,7 +42,8 @@ async function build() {
     target: 'es2022',
     minify: !isWatch,
     sourcemap: isWatch ? 'inline' : false,
-    legalComments: 'none',
+    // Keep third-party license text in the published bundle.
+    legalComments: 'eof',
     logLevel: 'info'
   };
 

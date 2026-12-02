@@ -1,5 +1,30 @@
+/*!
+ * Mock Data Generator
+ *
+ * Bundles Faker (https://fakerjs.dev/)
+ * Copyright (c) 2022-2025 Faker contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
 /// <reference types="@figma/plugin-typings" />
-import { faker } from '@faker-js/faker';
+import { faker } from '@faker-js/faker/locale/en';
 
 type MockRecord = Record<string, unknown>;
 
@@ -18,6 +43,7 @@ figma.showUI(__html__, {
 async function createUserComponent(avatarStyle: string = 'photo') {
   const imageUrl = getAvatarUrl(avatarStyle, 'single_user_card', 0);
   const imageBytes = await fetchImageViaUI(imageUrl);
+  const imageLoaded = Boolean(imageBytes);
   const card = figma.createFrame();
   card.name = "User Card";
   card.resize(280, 120);
@@ -92,13 +118,19 @@ async function createUserComponent(avatarStyle: string = 'photo') {
 
   const component = figma.createComponentFromNode(card);
   positionOnCanvas(component);
-  figma.notify("Created dynamic example component!");
+  figma.notify(
+    imageLoaded
+      ? "Created dynamic example component!"
+      : "Created example component; the avatar image could not be loaded.",
+    { error: !imageLoaded }
+  );
 }
 
 // Product Template
 async function createProductComponent(avatarStyle: string = 'picsum') {
   const imageUrl = getAvatarUrl(avatarStyle, 'single_product_card', 0);
   const imageBytes = await fetchImageViaUI(imageUrl);
+  const imageLoaded = Boolean(imageBytes);
   const card = figma.createFrame();
   card.name = "Product Card";
   card.resize(220, 280);
@@ -200,7 +232,12 @@ async function createProductComponent(avatarStyle: string = 'picsum') {
 
   const component = figma.createComponentFromNode(card);
   positionOnCanvas(component);
-  figma.notify("Created Product Catalog Component!");
+  figma.notify(
+    imageLoaded
+      ? "Created Product Catalog Component!"
+      : "Created Product Catalog Component; the product image could not be loaded.",
+    { error: !imageLoaded }
+  );
 }
 
 // Data Table Template
@@ -604,12 +641,14 @@ function setNodeImage(node: SceneNode, bytes: Uint8Array) {
 }
 
 async function setNodeText(node: TextNode, text: string) {
-  if (node.fontName === figma.mixed) {
-    const font = node.getRangeFontName(0, 1) as FontName;
-    await figma.loadFontAsync(font);
-  } else {
-    await figma.loadFontAsync(node.fontName as FontName);
+  if (node.characters.length > 0) {
+    // A mixed-font text node needs every font loaded before characters can be replaced.
+    const fonts = node.getRangeAllFontNames(0, node.characters.length);
+    await Promise.all(fonts.map((font) => figma.loadFontAsync(font)));
+  } else if (node.fontName !== figma.mixed) {
+    await figma.loadFontAsync(node.fontName);
   }
+
   node.characters = String(text);
 }
 
@@ -677,10 +716,16 @@ async function handleBatchCreateComponents(
     figma.notify(`Generating batch of ${count} ${schema} items...`);
 
     const selection = figma.currentPage.selection;
-    let blueprintNode: FrameNode | ComponentNode | null = null;
+    const candidate = selection[0];
+    let blueprintNode: FrameNode | ComponentNode | InstanceNode | null = null;
 
-    if (selection.length > 0 && ("clone" in selection[0])) {
-      blueprintNode = selection[0] as FrameNode | ComponentNode;
+    if (
+      candidate &&
+      (candidate.type === 'FRAME' ||
+        candidate.type === 'COMPONENT' ||
+        candidate.type === 'INSTANCE')
+    ) {
+      blueprintNode = candidate;
     }
 
     const cardGap = 16;
@@ -722,6 +767,7 @@ async function handleBatchCreateComponents(
     // Generate Mock Records
     const records = generateMockData(schema, count);
     const avatarStyle = msgPayLoad?.avatarStyle || 'photo';
+    let imageFailures = 0;
 
     for (let i = 0; i < count; i++) {
       const seed = `BatchUser_${i}_${Date.now()}`;
@@ -731,6 +777,8 @@ async function handleBatchCreateComponents(
       if (imageBytes && records[i]) {
         records[i].avatar = imageBytes;
         records[i].image = imageBytes;
+      } else {
+        imageFailures++;
       }
     }
 
@@ -764,12 +812,19 @@ async function handleBatchCreateComponents(
     }
 
     positionOnCanvas(parentGrid);
-    figma.notify(`Successfully created ${count} batch items!`);
+    figma.notify(
+      imageFailures > 0
+        ? `Created ${count} batch items. ${imageFailures} image(s) could not be loaded; placeholders were used.`
+        : `Successfully created ${count} batch items!`,
+      { error: imageFailures > 0 }
+    );
 
   } catch (err) {
     console.error('Batch creation failed:', err);
-    const message = err instanceof Error ? err.message : String(err);
-    figma.notify(`Failed to generate batch: ${message}`, { error: true });
+    figma.notify(
+      'Could not generate the batch. Check your selection and try again.',
+      { error: true }
+    );
   }
 }
 
@@ -783,6 +838,7 @@ async function handlePopulateSelection(schema: string, count: number) {
 
   figma.notify(`Populating selection with ${count} ${schema} record(s)...`);
   const records = generateMockData(schema, count);
+  let imageFailures = 0;
 
   for (let i = 0; i < Math.min(count, selection.length); i++) {
     const imageUrl = getAvatarUrl(
@@ -795,12 +851,19 @@ async function handlePopulateSelection(schema: string, count: number) {
     if (imageBytes && records[i]) {
       records[i].avatar = imageBytes;
       records[i].image = imageBytes;
+    } else {
+      imageFailures++;
     }
 
     await populateContainer(selection[i], records[i]);
   }
 
-  figma.notify("Finished populating selected items!");
+  figma.notify(
+    imageFailures > 0
+      ? `Finished populating selected items. ${imageFailures} image(s) could not be loaded; placeholders were used.`
+      : "Finished populating selected items!",
+    { error: imageFailures > 0 }
+  );
 }
 
 async function handleAddTableRows(count: number) {
@@ -874,6 +937,7 @@ async function handleApplyCustomJson(records: MockRecord[]) {
   }
 
   const count = Math.min(targets.length, records.length);
+  let imageFailures = 0;
 
   for (let i = 0; i < count; i++) {
     const target = targets[i];
@@ -887,6 +951,8 @@ async function handleApplyCustomJson(records: MockRecord[]) {
         const bytes = await fetchImageViaUI(value);
         if (bytes) {
           record[key] = bytes;
+        } else {
+          imageFailures++;
         }
       }
     }
@@ -894,12 +960,21 @@ async function handleApplyCustomJson(records: MockRecord[]) {
     await populateContainer(target, record);
   }
 
+  const imageNote =
+    imageFailures > 0
+      ? ` ${imageFailures} image(s) could not be loaded; placeholders were used.`
+      : '';
+
   if (targets.length > records.length) {
     figma.notify(
-      `Populated ${count} of ${targets.length} selected layers (JSON array had ${records.length} items).`
+      `Populated ${count} of ${targets.length} selected layers (JSON array had ${records.length} items).${imageNote}`,
+      { error: imageFailures > 0 }
     );
   } else {
-    figma.notify(`Applied custom data to ${count} ${count === 1 ? 'layer' : 'layers'}.`);
+    figma.notify(
+      `Applied custom data to ${count} ${count === 1 ? 'layer' : 'layers'}.${imageNote}`,
+      { error: imageFailures > 0 }
+    );
   }
 }
 
@@ -950,7 +1025,9 @@ figma.ui.onmessage = async (msg: PluginMessage, _props: OnMessageProperties) => 
     }
   } catch (err) {
     console.error('Error executing command:', err);
-    const message = err instanceof Error ? err.message : String(err);
-    figma.notify(`Plugin Error: ${message}`, { error: true });
+    figma.notify(
+      'Something went wrong while generating mock data. Please try again.',
+      { error: true }
+    );
   }
 };

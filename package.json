@@ -8,9 +8,22 @@
     "watch": "node build.js --watch",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "figma",
+    "figma-plugin",
+    "mock-data",
+    "design"
+  ],
+  "author": "soulpimp",
   "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soulpimp/figma_mock_data_plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/soulpimp/figma_mock_data_plugin/issues"
+  },
+  "homepage": "https://github.com/soulpimp/figma_mock_data_plugin#readme",
   "type": "commonjs",
   "engines": {
     "node": ">=18"
