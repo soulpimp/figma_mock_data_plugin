@@ -104,15 +104,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const avatarStyleGroup = document.getElementById('avatarStyleGroup');
   const avatarStyleSelect = document.getElementById('avatarStyle') as HTMLSelectElement | null;
   const tableOptions = document.getElementById('table-options') as HTMLDivElement | null;
-  const btnCreateTemplate = document.getElementById('btnCreateTemplate');
+  const initialRowsInput = document.getElementById('initial-rows') as HTMLInputElement | null;
+  const btnTemplate = document.getElementById('btn-template') as HTMLButtonElement | null;
 
   // Elements: Batch & Selection Section
   const schemaSelect = document.getElementById('schema-select') as HTMLSelectElement | null;
-  const countInput = document.getElementById('count-input') as HTMLInputElement | null;
   const batchCountInput = document.getElementById('batch-count') as HTMLInputElement | null;
   const btnBatchCreate = document.getElementById('btn-batch-create') as HTMLButtonElement | null;
   const btnPopulateExisting = document.getElementById('btn-populate-existing') as HTMLButtonElement | null;
-  const btnGenerate = document.getElementById('btn-generate') as HTMLButtonElement | null;
   const btnAddRows = document.getElementById('btn-add-rows') as HTMLButtonElement | null;
 
   // Elements: Custom JSON Section
@@ -121,17 +120,42 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCustom = document.getElementById('btn-custom') as HTMLButtonElement | null;
   const btnLoadSample = document.getElementById('btn-load-sample') as HTMLButtonElement | null;
 
+  // Read a number input using native constraint data, falling back when empty/invalid.
+  function readCount(input: HTMLInputElement | null, fallback: number): number | null {
+    if (!input) return fallback;
+
+    const min = input.min === '' ? 1 : Number(input.min);
+    const max = input.max === '' ? Number.POSITIVE_INFINITY : Number(input.max);
+    const value = input.valueAsNumber;
+
+    if (!Number.isFinite(value)) {
+      input.reportValidity();
+      return null;
+    }
+
+    const clamped = Math.min(Math.max(Math.trunc(value), min), max);
+    if (clamped !== value) {
+      input.value = String(clamped);
+    }
+
+    return clamped;
+  }
+
   function setJsonError(message: string | null) {
     if (!jsonInput || !jsonError) return;
 
     if (message) {
       jsonInput.classList.add('has-error');
+      jsonInput.setAttribute('aria-invalid', 'true');
+      jsonInput.setAttribute('aria-describedby', 'json-error');
       jsonError.textContent = message;
-      jsonError.style.display = 'block';
+      jsonError.hidden = false;
     } else {
       jsonInput.classList.remove('has-error');
+      jsonInput.setAttribute('aria-invalid', 'false');
+      jsonInput.removeAttribute('aria-describedby');
       jsonError.textContent = '';
-      jsonError.style.display = 'none';
+      jsonError.hidden = true;
     }
 
     notifyWindowResize();
@@ -145,15 +169,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const isDataTable = selectedTemplate === 'data_table';
 
     if (avatarStyleGroup) {
-      avatarStyleGroup.style.display = isCardTemplate ? 'block' : 'none';
+      avatarStyleGroup.hidden = !isCardTemplate;
     }
 
     if (tableOptions) {
-      tableOptions.style.display = isDataTable ? 'block' : 'none';
+      tableOptions.hidden = !isDataTable;
     }
 
     if (btnAddRows) {
-      btnAddRows.style.display = isDataTable ? 'inline-block' : 'none';
+      btnAddRows.hidden = !isDataTable;
     }
 
     notifyWindowResize();
@@ -172,18 +196,17 @@ document.addEventListener('DOMContentLoaded', () => {
   // Action 1: Single Template
   templateSelect?.addEventListener('change', updateTemplateControls);
 
-  btnCreateTemplate?.addEventListener('click', () => {
+  btnTemplate?.addEventListener('click', () => {
     const template = templateSelect?.value || 'user_card';
     const avatarStyle = avatarStyleSelect?.value || 'photo';
-    const rowCount = Number(
-      (document.getElementById('rowCount') as HTMLInputElement | null)?.value || 5
-    );
 
     if (template === 'user_card') {
       parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_CARD', avatarStyle } }, '*');
     } else if (template === 'product_card') {
       parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_PRODUCT', avatarStyle } }, '*');
     } else if (template === 'data_table') {
+      const rowCount = readCount(initialRowsInput, 5);
+      if (rowCount === null) return;
       parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_TABLE', rowCount } }, '*');
     }
   });
@@ -191,8 +214,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Action 2: Batch Generate
   btnBatchCreate?.addEventListener('click', () => {
     const schema = schemaSelect?.value || 'user_profile';
-    const count = parseInt(batchCountInput?.value || countInput?.value || '6', 10);
-    const batchStyleSelect = (document.getElementById('avatar-style') || avatarStyleSelect) as HTMLSelectElement | null;
+    const count = readCount(batchCountInput, 6);
+    if (count === null) return;
 
     parent.postMessage(
       {
@@ -200,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
           type: 'BATCH_CREATE_COMPONENTS',
           schema,
           count,
-          avatarStyle: batchStyleSelect?.value || 'photo'
+          avatarStyle: avatarStyleSelect?.value || 'photo'
         }
       },
       '*'
@@ -210,7 +233,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Action 3: Populate Selected Nodes
   const handlePopulate = () => {
     const schema = schemaSelect?.value || 'user_profile';
-    const count = parseInt(countInput?.value || '5', 10);
+    const count = readCount(batchCountInput, 5);
+    if (count === null) return;
 
     parent.postMessage(
       {
@@ -224,12 +248,12 @@ document.addEventListener('DOMContentLoaded', () => {
     );
   };
 
-  btnGenerate?.addEventListener('click', handlePopulate);
   btnPopulateExisting?.addEventListener('click', handlePopulate);
 
   // Action 4: Add Rows to Selected Table
   btnAddRows?.addEventListener('click', () => {
-    const rowCount = parseInt(countInput?.value || '3', 10);
+    const rowCount = readCount(batchCountInput, 3);
+    if (rowCount === null) return;
     parent.postMessage({ pluginMessage: { type: 'ADD_TABLE_ROWS', count: rowCount } }, '*');
   });
 

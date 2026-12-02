@@ -94,7 +94,7 @@ async function createUserComponent(avatarStyle: string = 'photo') {
 }
 
 // Product Template
-async function createProductComponent(avatarStyle: string = 'picsum]') {
+async function createProductComponent(avatarStyle: string = 'picsum') {
   const imageUrl = getAvatarUrl(avatarStyle, 'single_product_card', 0);
   const imageBytes = await fetchImageViaUI(imageUrl);
   const card = figma.createFrame();

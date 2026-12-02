@@ -35,8 +35,9 @@ async function build() {
   // 3. Read HTML and inline the compiled script string directly
   let htmlContent = fs.readFileSync('src/ui.html', 'utf8').trim();
 
-  // Strip external script tag if present and inject inlined bundle before </body>
-  htmlContent = htmlContent.replace('<script src="ui.js"></script>', '');
+  // Strip external script/style references (the bundle inlines both) before injecting.
+  htmlContent = htmlContent.replace(/<script\s+src="\.?\/?ui\.js"><\/script>\s*/i, '');
+  htmlContent = htmlContent.replace(/<link\s+rel="stylesheet"\s+href="\.?\/?ui\.css"\s*\/?>\s*/i, '');
   htmlContent = htmlContent.replace('</body>', `<script>\n${uiJsContent}\n</script>\n</body>`);
 
   fs.writeFileSync('dist/ui.html', htmlContent);
