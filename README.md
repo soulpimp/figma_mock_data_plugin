@@ -110,7 +110,7 @@ The SVG sources are included if you want to make changes.
 
 Before submitting to the Figma Community:
 
-- Replace the placeholder `id` in `manifest.json` with the numeric ID Figma assigns to the published plugin.
+- Confirm `manifest.json` keeps the Figma-assigned plugin ID (`1710446413169005392`) so updates target the same listing.
 - Run `npm run typecheck` and `npm run build`.
 - Test with the restricted network allowlist, offline, an empty selection, a wrong-type selection, a multi-page file, and mixed-font text.
 - Upload an icon (128×128), thumbnail (1920×1080), carousel screenshots, a tagline, description, category, and support contact in the publish dialog.

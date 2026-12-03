@@ -12,7 +12,7 @@ Use this when submitting the plugin to the Figma Community.
 ## Before submitting
 
 1. Run `npm install`, `npm run typecheck`, `npm test`, and `npm run build`.
-2. Replace the placeholder `id` in `manifest.json` with the numeric ID Figma assigns. The current value is not a Figma plugin ID.
+2. Confirm `manifest.json` keeps the Figma-assigned plugin ID (`1710446413169005392`).
 3. Confirm the restricted network list includes `https://fastly.picsum.photos`, which Picsum uses for image redirects.
 4. Test with the restricted network list:
    - Empty selection.

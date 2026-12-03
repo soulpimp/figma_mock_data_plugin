@@ -1,6 +1,6 @@
 {
   "name": "Mock Data Generator",
-  "id": "mock-data-generator-plugin",
+  "id": "1710446413169005392",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",
