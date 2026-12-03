@@ -41,6 +41,7 @@
         --text-color: #191927;
         --text-secondary: #5b5b70;
         --text-muted: #6e6987;
+        --placeholder-color: #6e6987;
 
         --control-bg: #ffffff;
         --control-text: #191927;
@@ -88,6 +89,7 @@
         --text-color: #f5f3ff;
         --text-secondary: #b9b2d6;
         --text-muted: #8f87b0;
+        --placeholder-color: #b9b2d6;
 
         --control-bg: #2c2447;
         --control-text: #f5f3ff;
@@ -459,6 +461,12 @@
         outline: 2px solid var(--focus-border);
         outline-offset: 1px;
         box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: var(--placeholder-color);
+        opacity: 1;
     }
 
     textarea.input-field {
