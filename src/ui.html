@@ -8,6 +8,30 @@
 </head>
 <body>
     <div id="app" class="mock-data--wrapper">
+        <header class="app-header">
+            <span class="app-mark" aria-hidden="true">
+                <svg viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M 302 560 L 302 385 C 302 252 390 168 512 168 C 634 168 722 252 722 385 L 722 560 Q 703 620 684 620 Q 662 560 641 560 Q 620 620 598 620 Q 576 560 555 560 Q 533 620 512 620 Q 490 560 469 560 Q 447 620 426 620 Q 404 560 383 560 Q 361 620 340 620 Q 321 560 302 560 Z" fill="#ffffff"/>
+                    <path d="M340 470 L340 580 C340 670 312 715 269 738" stroke="#ffffff" stroke-width="62" stroke-linecap="round"/>
+                    <path d="M426 470 L426 600 C426 700 410 750 391 780" stroke="#ffffff" stroke-width="62" stroke-linecap="round"/>
+                    <path d="M512 470 L512 825" stroke="#ffffff" stroke-width="62" stroke-linecap="round"/>
+                    <path d="M598 470 L598 600 C598 700 614 750 633 780" stroke="#ffffff" stroke-width="62" stroke-linecap="round"/>
+                    <path d="M684 470 L684 580 C684 670 712 715 755 738" stroke="#ffffff" stroke-width="62" stroke-linecap="round"/>
+                    <path d="M 408 390 L 480 390" stroke="#6D5EF8" stroke-width="20" stroke-linecap="round"/>
+                    <path d="M 537 390 L 619 390" stroke="#6D5EF8" stroke-width="24" stroke-linecap="round"/>
+                    <path d="M 578 349 L 578 431" stroke="#6D5EF8" stroke-width="24" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <div class="app-titles">
+                <h1 class="app-title">Mock Data Generator</h1>
+                <p class="app-subtitle">Design-ready mock data</p>
+            </div>
+            <span class="theme-badge" aria-hidden="true">
+                <span class="theme-light">LIGHT</span>
+                <span class="theme-dark">DARK</span>
+            </span>
+        </header>
+
         <section class="accordion-group" aria-label="Mock data options">
             <details class="accordion-item" name="mock-data-section" open>
                 <summary class="accordion-header">
@@ -27,7 +51,7 @@
                 <div class="accordion-content">
                     <form id="form-template" class="form-stack">
                         <div class="form-group">
-                            <label for="template-select">Choose Template:</label>
+                            <label for="template-select">Choose Template</label>
                             <select id="template-select" class="select-field">
                                 <option value="user_card">User Card Component</option>
                                 <option value="product_card">Product Card Component</option>
@@ -36,7 +60,7 @@
                         </div>
 
                         <div class="form-group" id="avatarStyleGroup">
-                            <label for="avatarStyle">Choose Avatar Style:</label>
+                            <label for="avatarStyle">Choose Avatar Style</label>
                             <select id="avatarStyle" class="select-field">
                                 <option value="avataaars">Illustration (Avataaars)</option>
                                 <option value="bottts">Robots (Bottts)</option>
