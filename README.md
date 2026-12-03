@@ -28,8 +28,11 @@ Other useful commands:
 
 ```bash
 npm run typecheck   # TypeScript checks
+npm test            # pure-logic tests
 npm run watch       # rebuild on source changes
 ```
+
+See [TESTING.md](TESTING.md) for the automated checks and the manual Figma checklist.
 
 Build output goes to `dist/`. The directory is intentionally gitignored, so run the build before importing the manifest from a fresh clone.
 

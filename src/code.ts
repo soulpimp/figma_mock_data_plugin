@@ -25,8 +25,7 @@
 
 /// <reference types="@figma/plugin-typings" />
 import { faker } from '@faker-js/faker/locale/en';
-
-type MockRecord = Record<string, unknown>;
+import { getAvatarUrl, matchesLayerName, type MockRecord } from './core';
 
 figma.showUI(__html__, {
   width: 350,
@@ -552,25 +551,6 @@ function generateMockData(schema: string, count: number): MockRecord[] {
   return records;
 }
 
-function getAvatarUrl(style: string, seed: string, index: number = 0): string {
-  if (style === 'photo' || style === 'pravatar') {
-    // Real face portraits by index (no API key needed)
-    const avatarId = (index % 70) + 1;
-    return `https://i.pravatar.cc/300?img=${avatarId}`;
-  }
-
-  if (style === 'picsum') {
-    // Random general stock photos
-    return `https://picsum.photos/seed/${encodeURIComponent(seed)}/300/300`;
-  }
-
-  // DiceBear vector illustrations
-  const validDicebearStyles = ['avataaars', 'bottts', 'lorelei', 'notionists'];
-  const selectedStyle = validDicebearStyles.includes(style) ? style : 'avataaars';
-
-  return `https://api.dicebear.com/7.x/${selectedStyle}/png?seed=${encodeURIComponent(seed)}`;
-}
-
 async function generateMockDataWithAvatars(
   schema: string,
   count: number,
@@ -681,10 +661,8 @@ async function populateContainer(container: SceneNode, data: MockRecord) {
   }
 
   for (const node of targetNodes) {
-    const layerName = node.name.toLowerCase().trim();
-
     for (const [key, value] of Object.entries(data)) {
-      if (layerName.includes(key.toLowerCase())) {
+      if (matchesLayerName(node.name, key)) {
         if (node.type === "TEXT" && typeof value === "string") {
           await setNodeText(node, value);
           configureTextNode(node); // <--- STEP 2 APPLIED HERE

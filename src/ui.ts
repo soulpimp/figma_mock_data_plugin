@@ -1,4 +1,5 @@
 import cssText from './ui.css';
+import { parseJsonRecords } from './core';
 
 // Constructable stylesheets avoid a render-blocking <style> element.
 try {
@@ -259,36 +260,9 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     if (!jsonInput) return;
 
-    const raw = jsonInput.value.trim();
-    if (!raw) {
-      setJsonError('Please enter a JSON array before applying.');
-      return;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(raw);
-    } catch (err) {
-      const parseMessage = err instanceof Error ? err.message : 'Invalid JSON syntax';
-      setJsonError(`Syntax error: ${parseMessage}`);
-      return;
-    }
-
-    if (!Array.isArray(parsed)) {
-      setJsonError('Root value must be a JSON array, e.g. [{"name": "Alice"}].');
-      return;
-    }
-
-    if (parsed.length === 0) {
-      setJsonError('JSON array is empty. Add at least one object.');
-      return;
-    }
-
-    const hasInvalidItem = parsed.some(
-      (item) => typeof item !== 'object' || item === null || Array.isArray(item)
-    );
-    if (hasInvalidItem) {
-      setJsonError('Every item in the JSON array must be a key-value object.');
+    const result = parseJsonRecords(jsonInput.value);
+    if (!result.ok) {
+      setJsonError(result.error);
       return;
     }
 
@@ -298,7 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
       {
         pluginMessage: {
           type: 'APPLY_CUSTOM_JSON',
-          records: parsed
+          records: result.records
         }
       },
       '*'
