@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Aero Wireless Headphones",
+    "category": "Audio",
+    "price": "$129.00",
+    "rating": "★ 4.7",
+    "image": "https://picsum.photos/seed/aero-headphones/600/400"
+  },
+  {
+    "name": "Lumen Desk Lamp",
+    "category": "Lighting",
+    "price": "$84.00",
+    "rating": "★ 4.5",
+    "image": "https://picsum.photos/seed/lumen-desk-lamp/600/400"
+  },
+  {
+    "name": "Terra Ceramic Mug",
+    "category": "Kitchen",
+    "price": "$24.00",
+    "rating": "★ 4.8",
+    "image": "https://picsum.photos/seed/terra-ceramic-mug/600/400"
+  }
+]

@@ -52,7 +52,7 @@ Starting assets are included in `assets/`:
 - **Icon:** `assets/icon-128.png` (128×128).
 - **Thumbnail:** `assets/thumbnail.png` (1920×1080).
 - **Carousel:** `assets/screenshot-light.png` and `assets/screenshot-dark.png`. Add more to show the batch, table, and custom-JSON flows.
-- **Playground file:** optional, but recommended.
+- **Playground file:** optional, but recommended. Build one with the development plugin in `playground/` — see `playground/README.md`. It creates pre-named cards, a table, and sample JSON for testing every flow.
 
 The editable SVG sources are `assets/icon.svg` and `assets/thumbnail.svg` if you want to adjust the artwork.
 

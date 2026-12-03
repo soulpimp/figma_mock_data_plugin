@@ -102,6 +102,10 @@ Open an issue at <https://github.com/soulpimp/figma_mock_data_plugin/issues>.
 
 The SVG sources are included if you want to make changes.
 
+## Playground file
+
+`playground/` contains a development-only plugin that generates the public Community playground file. Run it once in a fresh Figma file to create pre-named user cards, product cards, a data table, and sample JSON. See [playground/README.md](playground/README.md) for setup and publishing steps.
+
 ## Publishing notes
 
 Before submitting to the Figma Community:
