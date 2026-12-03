@@ -16,13 +16,22 @@
   <circle cx="120" cy="1010" r="300" fill="#ffffff" opacity="0.35"/>
 
   <!-- Brand mark -->
-  <rect x="140" y="120" width="96" height="96" rx="24" fill="url(#mark)"/>
-  <rect x="162" y="142" width="24" height="24" rx="6" fill="#ffffff"/>
-  <rect x="190" y="142" width="24" height="24" rx="6" fill="#ffffff" opacity="0.72"/>
-  <rect x="162" y="170" width="24" height="24" rx="6" fill="#ffffff" opacity="0.72"/>
-  <rect x="190" y="170" width="24" height="24" rx="6" fill="#ffffff"/>
+  <g transform="translate(140 120) scale(0.09375)">
+    <rect width="1024" height="1024" rx="224" fill="url(#mark)"/>
+    <circle cx="820" cy="180" r="260" fill="#ffffff" opacity="0.10"/>
+    <circle cx="160" cy="900" r="220" fill="#ffffff" opacity="0.06"/>
+    <path d="M 302 560 L 302 385 C 302 252 390 168 512 168 C 634 168 722 252 722 385 L 722 560 Q 703 620 684 620 Q 662 560 641 560 Q 620 620 598 620 Q 576 560 555 560 Q 533 620 512 620 Q 490 560 469 560 Q 447 620 426 620 Q 404 560 383 560 Q 361 620 340 620 Q 321 560 302 560 Z" fill="#ffffff"/>
+    <path d="M340 470 L340 580 C340 670 312 715 269 738" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+    <path d="M426 470 L426 600 C426 700 410 750 391 780" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+    <path d="M512 470 L512 825" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+    <path d="M598 470 L598 600 C598 700 614 750 633 780" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+    <path d="M684 470 L684 580 C684 670 712 715 755 738" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+    <path d="M 408 390 L 480 390" stroke="#6D5EF8" stroke-width="20" stroke-linecap="round" fill="none"/>
+    <path d="M 537 390 L 619 390" stroke="#6D5EF8" stroke-width="24" stroke-linecap="round" fill="none"/>
+    <path d="M 578 349 L 578 431" stroke="#6D5EF8" stroke-width="24" stroke-linecap="round" fill="none"/>
+  </g>
   <text x="264" y="168" font-family="Inter" font-size="26" font-weight="700" letter-spacing="4" fill="#5B4BE0">MOCK DATA</text>
-  <text x="264" y="198" font-family="Inter" font-size="18" font-weight="500" letter-spacing="3" fill="#8A86A8">FIGMA PLUGIN</text>
+  <text x="264" y="198" font-family="Inter" font-size="18" font-weight="500" letter-spacing="3" fill="#6E6987">FIGMA PLUGIN</text>
 
   <!-- Headline -->
   <text x="140" y="430" font-family="Inter" font-size="128" font-weight="700" letter-spacing="-4" fill="#191927">Mock Data</text>
@@ -38,7 +47,7 @@
   <rect x="530" y="790" width="170" height="64" rx="32" fill="#E8E5FF"/>
   <text x="615" y="832" text-anchor="middle" font-family="Inter" font-size="26" font-weight="600" fill="#4B3BD4">Tables</text>
 
-  <text x="140" y="930" font-family="Inter" font-size="26" font-weight="500" fill="#8A86A8">Free · Light and dark themes · Accessible UI</text>
+  <text x="140" y="930" font-family="Inter" font-size="26" font-weight="500" fill="#6E6987">Free · Light and dark themes · Accessible UI</text>
 
   <!-- Preview panel -->
   <rect x="1008" y="172" width="790" height="780" rx="44" fill="#2A1B66" opacity="0.10"/>
