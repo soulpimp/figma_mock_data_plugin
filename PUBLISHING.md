@@ -31,15 +31,19 @@ In Figma desktop: **Plugins → Manage plugins → Publish**.
 ### Describe your resource
 
 - **Name:** Mock Data Generator
-- **Tagline:** Generate realistic mock users, products, and tables in seconds.
+- **Tagline:** Realistic mock users, products, and tables in seconds.
 - **Category:** Design tools
 - **Description:**
 
-  > Mock Data Generator fills your Figma files with realistic placeholder content. Insert a user profile card, product card, or financial data table, or batch-generate a grid of cards. You can also populate existing layers by name or apply your own JSON records.
+  > Mock Data Generator fills your Figma files with realistic placeholder content, so your designs look like they use production data.
   >
-  > Includes Avataaars, Bottts, Lorelei, and photo avatars, plus Picsum product photos. Generated data stays in your Figma file. The plugin only contacts DiceBear, Pravatar, and Picsum for placeholder images.
+  > Insert a user profile card, product card, or financial data table, or batch-generate a grid of cards. You can also populate existing frames, components, instances, and groups by layer name, add rows to a generated table, or paste a JSON array to map your own records onto selected layers.
   >
-  > Source and documentation: https://github.com/soulpimp/figma_mock_data_plugin
+  > Choose from Avataaars, Bottts, Lorelei, and photo avatars, plus Picsum product photos. Text-only data works offline; images are requested only from DiceBear, Pravatar, and Picsum. No document content is sent to those services, and there is no account, analytics, or backend storage.
+  >
+  > The UI supports keyboard navigation and follows your Figma light or dark theme.
+  >
+  > Source, docs, and support: https://github.com/soulpimp/figma_mock_data_plugin
 
 ### Choose some images
 
