@@ -82,5 +82,5 @@ Both hosts are already in the plugin's network allowlist.
 
 - Run the builder in a fresh file. It creates content on the current page and does not delete existing layers.
 - The builder does not make network requests.
-- The generated playground uses Inter. If Inter is unavailable, Figma substitutes a system font.
+- The generated playground uses Inter, the same font as the plugin's built-in templates. Inter ships with Figma.
 - The playground is a normal Figma file. Edit the copy or styling before publishing if you want a different tone.
