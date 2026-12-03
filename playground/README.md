@@ -23,6 +23,24 @@ If a `Mock Data Playground` frame already exists on the page, the builder select
 4. Copy the published file URL.
 5. In the Mock Data Generator publish modal, paste the URL into **Playground file**.
 
+### Listing copy
+
+**Name:** Mock Data Generator Playground
+
+**Description:**
+
+> A hands-on playground for the Mock Data Generator plugin.
+>
+> Duplicate this file to test the plugin on prepared frames. Select a user card and apply the sample JSON to fill custom records, select a product card to batch-generate a grid, or select the data table to add realistic rows.
+>
+> Every layer is already named for the plugin's fields — `name`, `role`, `email`, `avatar`, `image`, `price`, `rating`, `id`, `amount`, `status`, and `date` — so each flow works immediately. Sample user and product JSON is included on the canvas.
+>
+> Install Mock Data Generator from the Figma Community, then open this file and follow the four steps on the first frame.
+
+**Category:** UI kits or Design templates, whichever matches the Community options best.
+
+**Tags:** `mock data`, `placeholder content`, `figma plugin`, `design tools`, `prototyping`.
+
 ## What is inside
 
 The generated file has four sections:
