@@ -5,7 +5,9 @@ Use this when submitting the plugin to the Figma Community.
 ## Prerequisites
 
 - Figma desktop app installed.
-- Two-factor authentication enabled on your Figma account.
+- Two-factor authentication enabled on the Figma account you publish with.
+  - Figma only offers its own 2FA for email/password accounts. If you sign in with Google SSO or SAML SSO, enable MFA with your identity provider instead.
+  - If the publish modal still says 2FA is not enabled, confirm you are signed into the same account in the desktop app, sign out and back in, then contact Figma support if it persists.
 - A Community profile.
 - Authority to publish on behalf of the account, team, or organization.
 
