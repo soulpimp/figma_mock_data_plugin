@@ -17,10 +17,11 @@ If a `Mock Data Playground` frame already exists on the page, the builder select
 
 ## Publish the playground
 
-1. Open the file menu and publish the file to the Figma Community.
-2. Enable duplication so visitors can copy the file into their own drafts.
-3. Copy the Community file URL.
-4. In the Mock Data Generator publish dialog, paste the URL into **Playground file**.
+1. Open the playground file in the Figma editor.
+2. Click **Share** in the toolbar, choose **Publish to Community**, then click **Publish**.
+3. Complete the Community details and publish. Free Community files can be duplicated by anyone; there is no separate duplication setting.
+4. Copy the published file URL.
+5. In the Mock Data Generator publish modal, paste the URL into **Playground file**.
 
 ## What is inside
 
