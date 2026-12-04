@@ -10,6 +10,8 @@
 - **Branch:** `feature/modern-web-standards`
 - **Pull request:** [#1](https://github.com/soulpimp/figma_mock_data_plugin/pull/1)
 - **Build:** `npm run build` produces `dist/code.js` and `dist/ui.html`
+- **Local gate:** `npm run check` runs typecheck, tests, build, and build verification
+- **CI:** `.github/workflows/ci.yml` runs the same checks on Node 22 and 24
 
 ## Listing assets
 
@@ -29,7 +31,8 @@
 
 ## Before launch
 
-- [ ] Run the existing `playground/` builder in Figma, publish the resulting file, and add its Community URL to the listing.
+- [x] Run the existing `playground/` builder in Figma and publish the resulting file.
+- [ ] Add the published playground URL to the listing if it is not already there.
 - [ ] Run the restricted-network smoke test in `TESTING.md`.
 - [ ] Confirm the listing screenshots and description match the submitted build.
 - [ ] After approval, install from the Community listing and run one generation of each template.
