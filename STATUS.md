@@ -29,7 +29,7 @@
 
 ## Before launch
 
-- [ ] Publish the playground file and add its Community URL to the listing.
+- [ ] Run the existing `playground/` builder in Figma, publish the resulting file, and add its Community URL to the listing.
 - [ ] Run the restricted-network smoke test in `TESTING.md`.
 - [ ] Confirm the listing screenshots and description match the submitted build.
 - [ ] After approval, install from the Community listing and run one generation of each template.
