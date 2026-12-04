@@ -1,10 +1,36 @@
-/// <reference types="@figma/plugin-typings" />
-import { faker } from '@faker-js/faker';
+/*!
+ * Mock Data Generator
+ *
+ * Bundles Faker (https://fakerjs.dev/)
+ * Copyright (c) 2022-2025 Faker contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
 
-figma.showUI(__html__, { 
-  width: 300,
+/// <reference types="@figma/plugin-typings" />
+import { faker } from '@faker-js/faker/locale/en';
+import { getAvatarUrl, matchesLayerName, type MockRecord } from './core';
+
+figma.showUI(__html__, {
+  width: 350,
   height: 500,
-  themeColors: true, 
+  themeColors: true,
 });
 
 
@@ -13,7 +39,10 @@ figma.showUI(__html__, {
 // ---------------------------------------------------------------------------
 
 // User Card Template
-async function createUserComponent() {
+async function createUserComponent(avatarStyle: string = 'photo') {
+  const imageUrl = getAvatarUrl(avatarStyle, 'single_user_card', 0);
+  const imageBytes = await fetchImageViaUI(imageUrl);
+  const imageLoaded = Boolean(imageBytes);
   const card = figma.createFrame();
   card.name = "User Card";
   card.resize(280, 120);
@@ -71,6 +100,11 @@ async function createUserComponent() {
   card.appendChild(avatar);
   card.appendChild(textGroup);
 
+  if (imageBytes && avatar) {
+     const imageHash = figma.createImage(imageBytes).hash;
+     avatar.fills = [{ type: 'IMAGE', scaleMode: 'FILL', imageHash }];
+  }
+
   try {
     const [dynamicRecord] = await generateMockDataWithAvatars('user_profile', 1);
 
@@ -83,12 +117,20 @@ async function createUserComponent() {
 
   const component = figma.createComponentFromNode(card);
   positionOnCanvas(component);
-  figma.notify("Created dynamic example component!");
+  figma.notify(
+    imageLoaded
+      ? "Created dynamic example component!"
+      : "Created example component; the avatar image could not be loaded.",
+    { error: !imageLoaded }
+  );
 }
 
 // Product Template
-async function createProductComponent() {
-const card = figma.createFrame();
+async function createProductComponent(avatarStyle: string = 'picsum') {
+  const imageUrl = getAvatarUrl(avatarStyle, 'single_product_card', 0);
+  const imageBytes = await fetchImageViaUI(imageUrl);
+  const imageLoaded = Boolean(imageBytes);
+  const card = figma.createFrame();
   card.name = "Product Card";
   card.resize(220, 280);
   card.cornerRadius = 8;
@@ -171,17 +213,30 @@ const card = figma.createFrame();
   card.appendChild(footerRow);
 
   const [productRecord] = generateMockData('product_catalog', 1);
+
   if (productRecord) {
-    const productImageUrl = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=300&q=80';
-    const imageBytes = await fetchImageViaUI(productImageUrl);
-    if (imageBytes) productRecord.image = imageBytes;
+    if (imageBytes) {
+      productRecord.image = imageBytes;
+    }
 
     await populateContainer(card, productRecord);
   }
 
+  if (imageBytes) {
+    const imageHash = figma.createImage(imageBytes).hash;
+    imageNode.fills = [{ type: 'IMAGE', scaleMode: 'FILL', imageHash }];
+  } else {
+    imageNode.fills = [{ type: 'SOLID', color: { r: 0.90, g: 0.92, b: 0.95 } }];
+  }
+
   const component = figma.createComponentFromNode(card);
   positionOnCanvas(component);
-  figma.notify("Created Product Catalog Component!");
+  figma.notify(
+    imageLoaded
+      ? "Created Product Catalog Component!"
+      : "Created Product Catalog Component; the product image could not be loaded.",
+    { error: !imageLoaded }
+  );
 }
 
 // Data Table Template
@@ -202,6 +257,8 @@ async function createTableComponent(initialRows: number = 5) {
   const header = figma.createFrame();
   header.name = "Table Header";
   header.layoutMode = "HORIZONTAL";
+  header.primaryAxisSizingMode = "AUTO";
+  header.counterAxisSizingMode = "AUTO";
   header.paddingLeft = 16;
   header.paddingRight = 16;
   header.paddingTop = 12;
@@ -230,7 +287,7 @@ async function createTableComponent(initialRows: number = 5) {
 
   const records = generateMockData('financial_table', initialRows);
   for (let i = 0; i < initialRows; i++) {
-    const rowNode = await createTableRowNode(columns, records[i]);
+    const rowNode = await createTableRowNode(columns, records[i] ?? {});
     table.appendChild(rowNode);
   }
 
@@ -239,12 +296,14 @@ async function createTableComponent(initialRows: number = 5) {
 }
 
 async function createTableRowNode(
-  columns: Array<{ title: string; width: number }>, 
-  recordData: Record<string, any>
+  columns: Array<{ title: string; width: number }>,
+  recordData: MockRecord
 ): Promise<FrameNode> {
   const row = figma.createFrame();
   row.name = "Table Row";
   row.layoutMode = "HORIZONTAL";
+  row.primaryAxisSizingMode = "AUTO";
+  row.counterAxisSizingMode = "AUTO";
   row.paddingLeft = 16;
   row.paddingRight = 16;
   row.paddingTop = 12;
@@ -253,6 +312,12 @@ async function createTableRowNode(
   row.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }];
   row.strokes = [{ type: 'SOLID', color: { r: 0.94, g: 0.94, b: 0.96 } }];
   row.strokeWeight = 1;
+  // Use a single bottom divider so header and row content boxes stay aligned.
+  row.strokesIncludedInLayout = false;
+  row.strokeTopWeight = 0;
+  row.strokeLeftWeight = 0;
+  row.strokeRightWeight = 0;
+  row.strokeBottomWeight = 1;
 
   const keys = ['id', 'amount', 'status', 'date'];
 
@@ -453,7 +518,7 @@ async function buildDefaultProductCardNode(): Promise<FrameNode> {
 
 // Data gen
 
-function generateMockData(schema: string, count: number): Array<Record<string, any>> {
+function generateMockData(schema: string, count: number): MockRecord[] {
   const records = [];
 
   for (let i = 0; i < count; i++) {
@@ -486,31 +551,12 @@ function generateMockData(schema: string, count: number): Array<Record<string, a
   return records;
 }
 
-function getAvatarUrl(style: string, seed: string, index: number = 0): string {
-  if (style === 'photo' || style === 'pravatar') {
-    // Real face portraits by index (no API key needed)
-    const avatarId = (index % 70) + 1;
-    return `https://i.pravatar.cc/300?img=${avatarId}`;
-  }
-
-  if (style === 'picsum') {
-    // Random general stock photos
-    return `https://picsum.photos/seed/${encodeURIComponent(seed)}/300/300`;
-  }
-
-  // DiceBear vector illustrations
-  const validDicebearStyles = ['avataaars', 'bottts', 'lorelei', 'notionists'];
-  const selectedStyle = validDicebearStyles.includes(style) ? style : 'avataaars';
-
-  return `https://api.dicebear.com/7.x/${selectedStyle}/png?seed=${encodeURIComponent(seed)}`;
-}
-
 async function generateMockDataWithAvatars(
-  schema: string, 
+  schema: string,
   count: number,
-  msgPayLoad?:any
-): Promise<Record<string, any>[]> {
-  const records: Record<string, any>[] = [];
+  msgPayLoad?: { avatarStyle?: string }
+): Promise<MockRecord[]> {
+  const records: MockRecord[] = [];
   const avatarStyle = msgPayLoad?.avatarStyle || 'photo';
   for (let i = 0; i < count; i++) {
     if (schema === 'user_profile') {
@@ -530,35 +576,23 @@ async function generateMockDataWithAvatars(
   return records;
 }
 
+const IMAGE_FETCH_TIMEOUT_MS = 20_000;
+const pendingImageRequests = new Map<string, (bytes: Uint8Array | null) => void>();
+let imageRequestSequence = 0;
+
 function fetchImageViaUI(url: string): Promise<Uint8Array | null> {
   return new Promise((resolve) => {
-    const requestId = Math.random().toString(36).substring(7);
-    const originalOnMessage = figma.ui.onmessage;
+    const requestId = `img-${Date.now()}-${imageRequestSequence++}`;
+    const timeoutId = setTimeout(() => {
+      if (pendingImageRequests.delete(requestId)) resolve(null);
+    }, IMAGE_FETCH_TIMEOUT_MS);
 
-    figma.ui.onmessage = (msg: any, props: OnMessageProperties) => {
-      if (
-        (msg.type === 'FETCH_IMAGE_SUCCESS' || msg.type === 'FETCH_IMAGE_ERROR') &&
-        msg.requestId === requestId
-      ) {
-        figma.ui.onmessage = originalOnMessage;
-
-        if (msg.type === 'FETCH_IMAGE_SUCCESS') {
-          resolve(new Uint8Array(msg.bytes));
-        } else {
-          resolve(null);
-        }
-      }
-
-      if (originalOnMessage) {
-        originalOnMessage(msg, props);
-      }
-    };
-
-    figma.ui.postMessage({
-      type: 'FETCH_IMAGE',
-      url: url,
-      requestId: requestId
+    pendingImageRequests.set(requestId, (bytes) => {
+      clearTimeout(timeoutId);
+      resolve(bytes);
     });
+
+    figma.ui.postMessage({ type: 'FETCH_IMAGE', url, requestId });
   });
 }
 
@@ -587,16 +621,18 @@ function setNodeImage(node: SceneNode, bytes: Uint8Array) {
 }
 
 async function setNodeText(node: TextNode, text: string) {
-  if (node.fontName === figma.mixed) {
-    const font = node.getRangeFontName(0, 1) as FontName;
-    await figma.loadFontAsync(font);
-  } else {
-    await figma.loadFontAsync(node.fontName as FontName);
+  if (node.characters.length > 0) {
+    // A mixed-font text node needs every font loaded before characters can be replaced.
+    const fonts = node.getRangeAllFontNames(0, node.characters.length);
+    await Promise.all(fonts.map((font) => figma.loadFontAsync(font)));
+  } else if (node.fontName !== figma.mixed) {
+    await figma.loadFontAsync(node.fontName);
   }
+
   node.characters = String(text);
 }
 
-async function populateContainer(container: SceneNode, data: Record<string, any>) {
+async function populateContainer(container: SceneNode, data: MockRecord) {
   if (container.type === "INSTANCE") {
     const props = container.componentProperties;
     for (const [propName, propVal] of Object.entries(props)) {
@@ -625,10 +661,8 @@ async function populateContainer(container: SceneNode, data: Record<string, any>
   }
 
   for (const node of targetNodes) {
-    const layerName = node.name.toLowerCase().trim();
-
     for (const [key, value] of Object.entries(data)) {
-      if (layerName.includes(key.toLowerCase())) {
+      if (matchesLayerName(node.name, key)) {
         if (node.type === "TEXT" && typeof value === "string") {
           await setNodeText(node, value);
           configureTextNode(node); // <--- STEP 2 APPLIED HERE
@@ -651,15 +685,25 @@ function positionOnCanvas(node: SceneNode) {
 
 // Handlers
 
-async function handleBatchCreateComponents(schema: string, count: number, msgPayLoad?: any) {
+async function handleBatchCreateComponents(
+  schema: string,
+  count: number,
+  msgPayLoad?: { avatarStyle?: string }
+) {
   try {
     figma.notify(`Generating batch of ${count} ${schema} items...`);
 
     const selection = figma.currentPage.selection;
-    let blueprintNode: FrameNode | ComponentNode | null = null;
+    const candidate = selection[0];
+    let blueprintNode: FrameNode | ComponentNode | InstanceNode | null = null;
 
-    if (selection.length > 0 && ("clone" in selection[0])) {
-      blueprintNode = selection[0] as FrameNode | ComponentNode;
+    if (
+      candidate &&
+      (candidate.type === 'FRAME' ||
+        candidate.type === 'COMPONENT' ||
+        candidate.type === 'INSTANCE')
+    ) {
+      blueprintNode = candidate;
     }
 
     const cardGap = 16;
@@ -701,17 +745,18 @@ async function handleBatchCreateComponents(schema: string, count: number, msgPay
     // Generate Mock Records
     const records = generateMockData(schema, count);
     const avatarStyle = msgPayLoad?.avatarStyle || 'photo';
+    let imageFailures = 0;
 
     for (let i = 0; i < count; i++) {
       const seed = `BatchUser_${i}_${Date.now()}`;
-      const imageUrl = schema === 'user_profile'
-        ? getAvatarUrl(avatarStyle, seed)
-        : 'https://picsum.photos/300/300';
+      const imageUrl = getAvatarUrl(schema === 'user_profile' ? avatarStyle : 'picsum', seed);
 
       const imageBytes = await fetchImageViaUI(imageUrl);
       if (imageBytes && records[i]) {
         records[i].avatar = imageBytes;
         records[i].image = imageBytes;
+      } else {
+        imageFailures++;
       }
     }
 
@@ -745,11 +790,19 @@ async function handleBatchCreateComponents(schema: string, count: number, msgPay
     }
 
     positionOnCanvas(parentGrid);
-    figma.notify(`Successfully created ${count} batch items!`);
+    figma.notify(
+      imageFailures > 0
+        ? `Created ${count} batch items. ${imageFailures} image(s) could not be loaded; placeholders were used.`
+        : `Successfully created ${count} batch items!`,
+      { error: imageFailures > 0 }
+    );
 
   } catch (err) {
-    console.error("Batch Creation Failed:", err);
-    figma.notify(`Failed to generate batch: ${err}`, { error: true });
+    console.error('Batch creation failed:', err);
+    figma.notify(
+      'Could not generate the batch. Check your selection and try again.',
+      { error: true }
+    );
   }
 }
 
@@ -763,22 +816,32 @@ async function handlePopulateSelection(schema: string, count: number) {
 
   figma.notify(`Populating selection with ${count} ${schema} record(s)...`);
   const records = generateMockData(schema, count);
+  let imageFailures = 0;
 
   for (let i = 0; i < Math.min(count, selection.length); i++) {
-    const imageUrl = schema === 'user_profile'
-      ? `https://api.dicebear.com/7.x/avataaars/png?seed=UserPopulate${i}`
-      : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=300&q=80';
+    const imageUrl = getAvatarUrl(
+      schema === 'user_profile' ? 'avataaars' : 'picsum',
+      `Populate${i}`,
+      i
+    );
 
     const imageBytes = await fetchImageViaUI(imageUrl);
     if (imageBytes && records[i]) {
       records[i].avatar = imageBytes;
       records[i].image = imageBytes;
+    } else {
+      imageFailures++;
     }
 
     await populateContainer(selection[i], records[i]);
   }
 
-  figma.notify("Finished populating selected items!");
+  figma.notify(
+    imageFailures > 0
+      ? `Finished populating selected items. ${imageFailures} image(s) could not be loaded; placeholders were used.`
+      : "Finished populating selected items!",
+    { error: imageFailures > 0 }
+  );
 }
 
 async function handleAddTableRows(count: number) {
@@ -825,35 +888,108 @@ async function handleAddTableRows(count: number) {
   figma.notify(`Appended ${count} row(s) to ${tableFrame.name}!`);
 }
 
-async function handleApplyCustomJson(dataArray: any[]) {
-  if (!Array.isArray(dataArray) || dataArray.length === 0) {
-    figma.notify("Please provide a valid, non-empty JSON array.", { error: true });
+type ContainerNode = FrameNode | ComponentNode | InstanceNode | GroupNode;
+
+function isContainerNode(node: SceneNode): node is ContainerNode {
+  return (
+    node.type === 'FRAME' ||
+    node.type === 'COMPONENT' ||
+    node.type === 'INSTANCE' ||
+    node.type === 'GROUP'
+  );
+}
+
+async function handleApplyCustomJson(records: MockRecord[]) {
+  if (!Array.isArray(records) || records.length === 0) {
+    figma.notify('No valid JSON records received.', { error: true });
     return;
   }
 
-  const selection = figma.currentPage.selection;
-  if (selection.length === 0) {
-    figma.notify("Please select target nodes on the canvas to apply custom JSON.", { error: true });
+  const targets = figma.currentPage.selection.filter(isContainerNode);
+
+  if (targets.length === 0) {
+    figma.notify('Select at least one Frame, Component, or Instance on the canvas.', {
+      error: true
+    });
     return;
   }
 
-  for (let i = 0; i < Math.min(dataArray.length, selection.length); i++) {
-    await populateContainer(selection[i], dataArray[i]);
+  const count = Math.min(targets.length, records.length);
+  let imageFailures = 0;
+
+  for (let i = 0; i < count; i++) {
+    const target = targets[i];
+    // Clone record so we don't mutate raw payload references
+    const record = { ...records[i] };
+
+    // Optional: if the user provided an image/avatar URL string in JSON, fetch bytes via UI
+    for (const key of ['avatar', 'image', 'photo', 'thumbnail']) {
+      const value = record[key];
+      if (typeof value === 'string' && value.startsWith('http')) {
+        const bytes = await fetchImageViaUI(value);
+        if (bytes) {
+          record[key] = bytes;
+        } else {
+          imageFailures++;
+        }
+      }
+    }
+
+    await populateContainer(target, record);
   }
 
-  figma.notify(`Applied custom JSON to ${Math.min(dataArray.length, selection.length)} item(s)!`);
+  const imageNote =
+    imageFailures > 0
+      ? ` ${imageFailures} image(s) could not be loaded; placeholders were used.`
+      : '';
+
+  if (targets.length > records.length) {
+    figma.notify(
+      `Populated ${count} of ${targets.length} selected layers (JSON array had ${records.length} items).${imageNote}`,
+      { error: imageFailures > 0 }
+    );
+  } else {
+    figma.notify(
+      `Applied custom data to ${count} ${count === 1 ? 'layer' : 'layers'}.${imageNote}`,
+      { error: imageFailures > 0 }
+    );
+  }
 }
 
 // Msg router
 
-figma.ui.onmessage = async (msg: any, props?: any) => {
+type PluginMessage = {
+  type: string;
+  url?: string;
+  requestId?: string;
+  bytes?: number[];
+  avatarStyle?: string;
+  schema?: string;
+  count?: number;
+  rowCount?: number;
+  width?: number;
+  height?: number;
+  records?: MockRecord[];
+};
+
+figma.ui.onmessage = async (msg: PluginMessage, _props: OnMessageProperties) => {
   try {
+    // Image responses resolve the matching pending request and never reach the command router.
+    if (msg.type === 'FETCH_IMAGE_SUCCESS' || msg.type === 'FETCH_IMAGE_ERROR') {
+      const resolve = msg.requestId ? pendingImageRequests.get(msg.requestId) : undefined;
+      if (resolve && msg.requestId) {
+        pendingImageRequests.delete(msg.requestId);
+        resolve(msg.type === 'FETCH_IMAGE_SUCCESS' ? new Uint8Array(msg.bytes ?? []) : null);
+      }
+      return;
+    }
+
     if (msg.type === 'CREATE_TEMPLATE_CARD') {
-      await createUserComponent();
+      await createUserComponent(msg.avatarStyle || 'photo');
     } else if (msg.type === 'RESIZE_WINDOW') {
-      figma.ui.resize(msg.width, msg.height);
+      figma.ui.resize(msg.width ?? 350, msg.height ?? 500);
     } else if (msg.type === 'CREATE_TEMPLATE_PRODUCT') {
-      await createProductComponent();
+      await createProductComponent(msg.avatarStyle || 'picsum');
     } else if (msg.type === 'CREATE_TEMPLATE_TABLE') {
       await createTableComponent(msg.rowCount || 5);
     } else if (msg.type === 'ADD_TABLE_ROWS') {
@@ -861,17 +997,15 @@ figma.ui.onmessage = async (msg: any, props?: any) => {
     } else if (msg.type === 'GENERATE_CUSTOM_DATA') {
       await handlePopulateSelection(msg.schema || 'user_profile', msg.count || 5);
     } else if (msg.type === 'BATCH_CREATE_COMPONENTS') {
-      // Pass msg as the 3rd argument so avatarStyle and imageProvider are accessible
-      await handleBatchCreateComponents(
-        msg.schema || 'user_profile', 
-        msg.count || 6, 
-        msg
-      );
+      await handleBatchCreateComponents(msg.schema || 'user_profile', msg.count || 6, msg);
     } else if (msg.type === 'APPLY_CUSTOM_JSON') {
-      await handleApplyCustomJson(msg.data || []);
+      await handleApplyCustomJson(msg.records ?? []);
     }
   } catch (err) {
-    console.error("Error executing command:", err);
-    figma.notify(`Plugin Error: ${err}`, { error: true });
+    console.error('Error executing command:', err);
+    figma.notify(
+      'Something went wrong while generating mock data. Please try again.',
+      { error: true }
+    );
   }
 };

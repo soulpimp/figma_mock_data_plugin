@@ -1,221 +1,281 @@
-import { faker } from '@faker-js/faker';
 import cssText from './ui.css';
+import { parseJsonRecords } from './core';
 
-console.log("UI Script initialized!");
+// Constructable stylesheets avoid a render-blocking <style> element.
+try {
+  const styleSheet = new CSSStyleSheet();
+  styleSheet.replaceSync(cssText);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, styleSheet];
+} catch {
+  const styleEl = document.createElement('style');
+  styleEl.textContent = cssText;
+  document.head.appendChild(styleEl);
+}
 
-const styleEl = document.createElement('style');
-styleEl.textContent = cssText;
-document.head.appendChild(styleEl);
+const IMAGE_FETCH_TIMEOUT_MS = 15_000;
 
-
-// Network and Image Fetch Listener
-
-window.onmessage = async (event: MessageEvent) => {
+// 1. Network and Image Fetch Listener
+window.addEventListener('message', async (event: MessageEvent) => {
   const msg = event.data?.pluginMessage;
+  if (msg?.type !== 'FETCH_IMAGE') return;
 
-  if (msg && msg.type === 'FETCH_IMAGE') {
-    try {
-      const response = await fetch(msg.url);
-      if (!response.ok) throw new Error(`HTTP error ${response.status}`);
-      
-      const buffer = await response.arrayBuffer();
-      const bytes = Array.from(new Uint8Array(buffer));
+  try {
+    const response = await fetch(msg.url, {
+      signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS)
+    });
+    if (!response.ok) throw new Error(`HTTP error ${response.status}`);
 
-      parent.postMessage({
+    const buffer = await response.arrayBuffer();
+    const bytes = Array.from(new Uint8Array(buffer));
+
+    parent.postMessage(
+      {
         pluginMessage: {
           type: 'FETCH_IMAGE_SUCCESS',
           url: msg.url,
-          bytes: bytes,
+          bytes,
           requestId: msg.requestId
         }
-      }, '*');
-    } catch (err) {
-      console.warn("Failed to fetch image in UI thread:", err);
-      parent.postMessage({
+      },
+      '*'
+    );
+  } catch (err) {
+    console.warn('Failed to fetch image in UI thread:', err);
+    parent.postMessage(
+      {
         pluginMessage: {
           type: 'FETCH_IMAGE_ERROR',
           url: msg.url,
           requestId: msg.requestId
         }
-      }, '*');
-    }
+      },
+      '*'
+    );
   }
-};
+});
 
-
-// src/ui.ts
-
-const FIXED_WIDTH = 300;
-const MIN_HEIGHT = 200;
+// 2. Dynamic Window Resizing
+const FIXED_WIDTH = 350;
+const MIN_HEIGHT = 400;
 const MAX_HEIGHT = 600;
 
+let resizeFrame: number | null = null;
+
 function notifyWindowResize() {
-  // Use requestAnimationFrame or a tiny delay so the browser finishes updating layout display state
-  requestAnimationFrame(() => {
-    const appEl = document.getElementById('app');
+  if (resizeFrame !== null) return;
+
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = null;
+
+    const appEl = document.getElementById('app') || document.body;
     if (!appEl) return;
 
-    // Get the exact container content height
     const contentHeight = appEl.scrollHeight;
-
-    // Clamp height between limits to prevent tiny UI glitches or ultra-long windows
     const targetHeight = Math.min(Math.max(contentHeight, MIN_HEIGHT), MAX_HEIGHT);
 
-    parent.postMessage({
-      pluginMessage: {
-        type: 'RESIZE_WINDOW',
-        width: FIXED_WIDTH,
-        height: targetHeight
-      }
-    }, '*');
-  });
-}
-
-function setupAccordions() {
-  const accordionHeaders = document.querySelectorAll('.accordion-header');
-
-  accordionHeaders.forEach((header) => {
-    header.addEventListener('click', () => {
-      const parentItem = header.parentElement;
-      if (!parentItem) return;
-
-      const isAlreadyActive = parentItem.classList.contains('active');
-
-      // Close all accordion items
-      document.querySelectorAll('.accordion-item').forEach((item) => {
-        item.classList.remove('active');
-      });
-
-      // Toggle current item
-      if (!isAlreadyActive) {
-        parentItem.classList.add('active');
-      }
-
-      // Recalculate height after DOM updates
-      notifyWindowResize();
-    });
-  });
-
-  // Initial calculation on view load
-  notifyWindowResize();
-
-  document.addEventListener('DOMContentLoaded', setupAccordions);
-
-  // Open the single template section by default
-  const defaultActive = document.querySelector('.accordion-item');
-  defaultActive?.classList.add('active');
-}
-
-
-// Dom Bindings
-
-window.addEventListener('DOMContentLoaded', () => {
-    
-    setupAccordions();
-    
-    // Elements: Single Template Section
-    const templateSelect = document.getElementById('template-select') as HTMLSelectElement | null;
-    const tableOptions = document.getElementById('table-options') as HTMLDivElement | null;
-    const initialRowsInput = document.getElementById('initial-rows') as HTMLInputElement | null;
-    const btnTemplate = document.getElementById('btn-template') as HTMLButtonElement | null;
-
-    // Elements: Batch & Selection Section
-    const schemaSelect = document.getElementById('schema-select') as HTMLSelectElement | null;
-    const countInput = document.getElementById('count-input') as HTMLInputElement | null;
-    const batchCountInput = document.getElementById('batch-count') as HTMLInputElement | null;
-    
-    const btnBatchCreate = document.getElementById('btn-batch-create') as HTMLButtonElement | null;
-    const btnPopulateExisting = document.getElementById('btn-populate-existing') as HTMLButtonElement | null;
-    const btnGenerate = document.getElementById('btn-generate') as HTMLButtonElement | null;
-    const btnAddRows = document.getElementById('btn-add-rows') as HTMLButtonElement | null;
-
-    // Elements: Custom JSON Section
-    const btnCustom = document.getElementById('btn-custom') as HTMLButtonElement | null;
-    const jsonInput = document.getElementById('json-input') as HTMLTextAreaElement | null;
-
-
-    // Toggle dynamic options when 'data_table' is selected
-    templateSelect?.addEventListener('change', () => {
-        const isDataTable = templateSelect.value === 'data_table';
-
-        if (tableOptions) {
-            tableOptions.style.display = isDataTable ? 'flex' : 'none';
-        }
-        
-        if (btnAddRows) {
-            btnAddRows.style.display = isDataTable ? 'inline-block' : 'none'; // or 'block' depending on your layout
-        }
-    });
-    // Action 1: Insert Single Master Template
-    btnTemplate?.addEventListener('click', () => {
-        const selectedType = templateSelect?.value || 'user_card';
-
-        if (selectedType === 'user_card') {
-        parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_CARD' } }, '*');
-        } else if (selectedType === 'product_card') {
-        parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_PRODUCT' } }, '*');
-        } else if (selectedType === 'data_table') {
-        const rowCount = parseInt(initialRowsInput?.value || '5', 10);
-        parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_TABLE', rowCount } }, '*');
-        }
-    });
-
-    // Action 2: Batch Generate New Components in Auto Layout Grid
-    btnBatchCreate?.addEventListener('click', () => {
-        console.log("UI: Triggering batch generation...");
-        const schema = schemaSelect?.value || 'user_profile';
-        const count = parseInt(batchCountInput?.value || countInput?.value || '6', 10);
-        const styleSelect = document.getElementById('avatar-style') as HTMLSelectElement; 
-
-        parent.postMessage({
+    parent.postMessage(
+      {
         pluginMessage: {
+          type: 'RESIZE_WINDOW',
+          width: FIXED_WIDTH,
+          height: targetHeight
+        }
+      },
+      '*'
+    );
+  });
+}
+
+// Native <details> accordions emit "toggle" (it does not bubble, hence capture).
+document.addEventListener('toggle', () => notifyWindowResize(), { capture: true });
+
+// 3. Single DOMContentLoaded Entry Point
+document.addEventListener('DOMContentLoaded', () => {
+  // Elements: Single Template Section
+  const templateSelect = document.getElementById('template-select') as HTMLSelectElement | null;
+  const avatarStyleGroup = document.getElementById('avatarStyleGroup');
+  const avatarStyleSelect = document.getElementById('avatarStyle') as HTMLSelectElement | null;
+  const tableOptions = document.getElementById('table-options') as HTMLDivElement | null;
+  const initialRowsInput = document.getElementById('initial-rows') as HTMLInputElement | null;
+  const formTemplate = document.getElementById('form-template') as HTMLFormElement | null;
+
+  // Elements: Batch & Selection Section
+  const schemaSelect = document.getElementById('schema-select') as HTMLSelectElement | null;
+  const batchCountInput = document.getElementById('batch-count') as HTMLInputElement | null;
+  const formBatch = document.getElementById('form-batch') as HTMLFormElement | null;
+  const btnAddRows = document.getElementById('btn-add-rows') as HTMLButtonElement | null;
+
+  // Elements: Custom JSON Section
+  const jsonInput = document.getElementById('json-input') as HTMLTextAreaElement | null;
+  const jsonError = document.getElementById('json-error') as HTMLElement | null;
+  const formCustom = document.getElementById('form-custom') as HTMLFormElement | null;
+  const btnLoadSample = document.getElementById('btn-load-sample') as HTMLButtonElement | null;
+
+  // Read a number input using native constraint data, falling back when empty/invalid.
+  function readCount(input: HTMLInputElement | null, fallback: number): number | null {
+    if (!input) return fallback;
+
+    const min = input.min === '' ? 1 : Number(input.min);
+    const max = input.max === '' ? Number.POSITIVE_INFINITY : Number(input.max);
+    const value = input.valueAsNumber;
+
+    if (!Number.isFinite(value)) {
+      input.reportValidity();
+      return null;
+    }
+
+    const clamped = Math.min(Math.max(Math.trunc(value), min), max);
+    if (clamped !== value) {
+      input.value = String(clamped);
+    }
+
+    return clamped;
+  }
+
+  function setJsonError(message: string | null) {
+    if (!jsonInput || !jsonError) return;
+
+    if (message) {
+      jsonInput.classList.add('has-error');
+      jsonInput.setAttribute('aria-invalid', 'true');
+      jsonInput.setAttribute('aria-describedby', 'json-error');
+      jsonError.textContent = message;
+      jsonError.hidden = false;
+    } else {
+      jsonInput.classList.remove('has-error');
+      jsonInput.setAttribute('aria-invalid', 'false');
+      jsonInput.removeAttribute('aria-describedby');
+      jsonError.textContent = '';
+      jsonError.hidden = true;
+    }
+
+    notifyWindowResize();
+  }
+
+  function updateTemplateControls() {
+    if (!templateSelect) return;
+
+    const selectedTemplate = templateSelect.value;
+    const isCardTemplate = selectedTemplate === 'user_card' || selectedTemplate === 'product_card';
+    const isDataTable = selectedTemplate === 'data_table';
+
+    if (avatarStyleGroup) {
+      avatarStyleGroup.hidden = !isCardTemplate;
+    }
+
+    if (tableOptions) {
+      tableOptions.hidden = !isDataTable;
+    }
+
+    if (btnAddRows) {
+      btnAddRows.hidden = !isDataTable;
+    }
+
+    if (initialRowsInput) {
+      // Disabled controls are excluded from native constraint validation.
+      initialRowsInput.disabled = !isDataTable;
+    }
+
+    notifyWindowResize();
+  }
+
+  updateTemplateControls();
+
+  // Observe container size changes (e.g., manual textarea resizing)
+  const appEl = document.getElementById('app') || document.body;
+  if (appEl && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => notifyWindowResize()).observe(appEl);
+  }
+
+  // Action 1: Single Template
+  templateSelect?.addEventListener('change', updateTemplateControls);
+
+  formTemplate?.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const template = templateSelect?.value || 'user_card';
+    const avatarStyle = avatarStyleSelect?.value || 'photo';
+
+    if (template === 'user_card') {
+      parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_CARD', avatarStyle } }, '*');
+    } else if (template === 'product_card') {
+      parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_PRODUCT', avatarStyle } }, '*');
+    } else if (template === 'data_table') {
+      const rowCount = readCount(initialRowsInput, 5);
+      if (rowCount === null) return;
+      parent.postMessage({ pluginMessage: { type: 'CREATE_TEMPLATE_TABLE', rowCount } }, '*');
+    }
+  });
+
+  // Actions 2-4: Batch Generate, Populate Selected, Add Rows
+  formBatch?.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const action = (event.submitter as HTMLButtonElement | null)?.value;
+    const schema = schemaSelect?.value || 'user_profile';
+    const fallback = action === 'rows' ? 3 : action === 'populate' ? 5 : 6;
+    const count = readCount(batchCountInput, fallback);
+    if (count === null) return;
+
+    if (action === 'populate') {
+      parent.postMessage({ pluginMessage: { type: 'GENERATE_CUSTOM_DATA', schema, count } }, '*');
+    } else if (action === 'rows') {
+      parent.postMessage({ pluginMessage: { type: 'ADD_TABLE_ROWS', count } }, '*');
+    } else {
+      parent.postMessage(
+        {
+          pluginMessage: {
             type: 'BATCH_CREATE_COMPONENTS',
-            schema: schema,
-            count: count,
-            avatarStyle: styleSelect.value
-        }
-        }, '*');
-    });
+            schema,
+            count,
+            avatarStyle: avatarStyleSelect?.value || 'photo'
+          }
+        },
+        '*'
+      );
+    }
+  });
 
-    // Action 3: Populate Selected Nodes on Canvas
-    const handlePopulate = () => {
-        const schema = schemaSelect?.value || 'user_profile';
-        const count = parseInt(countInput?.value || '5', 10);
+  // Action 5: Custom JSON Data (Validation + Sample Loader)
+  jsonInput?.addEventListener('input', () => {
+    if (jsonInput.classList.contains('has-error')) {
+      setJsonError(null);
+    }
+  });
 
-        parent.postMessage({
+  btnLoadSample?.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (!jsonInput) return;
+
+    const sampleData = [
+      { name: 'Alice Chen', role: 'Staff Engineer', email: 'alice@example.com' },
+      { name: 'Marcus Vance', role: 'Product Designer', email: 'marcus@example.com' }
+    ];
+
+    jsonInput.value = JSON.stringify(sampleData, null, 2);
+    setJsonError(null);
+  });
+
+  formCustom?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!jsonInput) return;
+
+    const result = parseJsonRecords(jsonInput.value);
+    if (!result.ok) {
+      setJsonError(result.error);
+      return;
+    }
+
+    setJsonError(null);
+
+    parent.postMessage(
+      {
         pluginMessage: {
-            type: 'GENERATE_CUSTOM_DATA',
-            schema: schema,
-            count: count
+          type: 'APPLY_CUSTOM_JSON',
+          records: result.records
         }
-        }, '*');
-    };
-
-    btnGenerate?.addEventListener('click', handlePopulate);
-    btnPopulateExisting?.addEventListener('click', handlePopulate);
-
-    // Action 4: Add Rows to Selected Table
-    btnAddRows?.addEventListener('click', () => {
-        const rowCount = parseInt(countInput?.value || '3', 10);
-        parent.postMessage({ pluginMessage: { type: 'ADD_TABLE_ROWS', count: rowCount } }, '*');
-    });
-
-    // Action 5: Custom JSON Data
-    btnCustom?.addEventListener('click', () => {
-        try {
-        const rawText = jsonInput?.value.trim() || '[]';
-        const parsedData = JSON.parse(rawText);
-
-        parent.postMessage({
-            pluginMessage: {
-            type: 'APPLY_CUSTOM_JSON',
-            data: parsedData
-            }
-        }, '*');
-        } catch (err) {
-        alert("Invalid JSON format. Please check your syntax.");
-        }
-    });
-
-    
+      },
+      '*'
+    );
+  });
 });

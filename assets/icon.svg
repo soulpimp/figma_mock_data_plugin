@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Mock Data Generator icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7C6BFF"/>
+      <stop offset="1" stop-color="#4630C9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <circle cx="820" cy="180" r="260" fill="#ffffff" opacity="0.10"/>
+  <circle cx="160" cy="900" r="220" fill="#ffffff" opacity="0.06"/>
+
+  <!-- Ghost body -->
+  <path d="M 302 560 L 302 385 C 302 252 390 168 512 168 C 634 168 722 252 722 385 L 722 560 Q 703 620 684 620 Q 662 560 641 560 Q 620 620 598 620 Q 576 560 555 560 Q 533 620 512 620 Q 490 560 469 560 Q 447 620 426 620 Q 404 560 383 560 Q 361 620 340 620 Q 321 560 302 560 Z" fill="#ffffff"/>
+
+  <!-- Five arms -->
+  <path d="M340 470 L340 580 C340 670 312 715 269 738" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+  <path d="M426 470 L426 600 C426 700 410 750 391 780" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+  <path d="M512 470 L512 825" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+  <path d="M598 470 L598 600 C598 700 614 750 633 780" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+  <path d="M684 470 L684 580 C684 670 712 715 755 738" stroke="#ffffff" stroke-width="62" stroke-linecap="round" fill="none"/>
+
+  <!-- Face: round-capped wink and plus -->
+  <path d="M 408 390 L 480 390" stroke="#6D5EF8" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M 537 390 L 619 390" stroke="#6D5EF8" stroke-width="24" stroke-linecap="round" fill="none"/>
+  <path d="M 578 349 L 578 431" stroke="#6D5EF8" stroke-width="24" stroke-linecap="round" fill="none"/>
+</svg>

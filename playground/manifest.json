@@ -1,0 +1,8 @@
+{
+  "name": "Mock Data Playground Builder",
+  "id": "mock-data-playground-builder",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page"
+}

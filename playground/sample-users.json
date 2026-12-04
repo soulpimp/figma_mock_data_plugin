@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Alice Chen",
+    "role": "Staff Engineer",
+    "email": "alice@example.com",
+    "avatar": "https://api.dicebear.com/7.x/avataaars/png?seed=Alice"
+  },
+  {
+    "name": "Marcus Vance",
+    "role": "Product Designer",
+    "email": "marcus@example.com",
+    "avatar": "https://api.dicebear.com/7.x/avataaars/png?seed=Marcus"
+  },
+  {
+    "name": "Priya Nair",
+    "role": "Design Lead",
+    "email": "priya@example.com",
+    "avatar": "https://api.dicebear.com/7.x/avataaars/png?seed=Priya"
+  }
+]

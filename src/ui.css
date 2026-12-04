@@ -1,203 +1,597 @@
-/* 1. Theme Interactive Tokens */
-:root, body {
-    font-size: 1rem;
-    padding: 0;
-    margin: 0;
+@layer reset, base, components;
 
-    &.figma-light {
+@layer reset {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    :where(html, body) {
+        margin: 0;
+        padding: 0;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+@layer base {
+    :root {
+        --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
+        --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+
+        /* Brand palette from the Community banner. */
+        --brand-400: #b9aeff;
+        --brand-500: #7c6bff;
+        --brand-600: #6d5ef8;
+        --brand-700: #5b4be0;
+        --brand-800: #4b3bd4;
+        --brand-900: #4630c9;
+        --brand-soft: #e8e5ff;
+        --brand-softer: #f3f1ff;
+
         --bg-color: #ffffff;
-        --text-color: #333333;
-        --text-secondary: #757575;
-        --border-color: #e6e6e6;
-        --input-bg: #f5f5f5;
+        --surface-bg: #f8f8fc;
+        --surface-raised: #ffffff;
+        --surface-hover: #f3f1ff;
+        --surface-border: #f0eef8;
 
-        --btn-primary-bg: #18a0fb;
-        --btn-primary-text: #ffffff;
-        --btn-primary-hover: #0d8de3;
-        --btn-primary-active: #0077c5;
+        --text-color: #191927;
+        --text-secondary: #5b5b70;
+        --text-muted: #6e6987;
+        --placeholder-color: #6e6987;
 
-        --btn-secondary-bg: #f0f0f0;
-        --btn-secondary-hover: #e5e5e5;
-        --btn-secondary-active: #d6d6d6;
+        --control-bg: #ffffff;
+        --control-text: #191927;
+        --control-border: #e6e4f2;
+        --control-border-hover: #cfc9e6;
 
-        --focus-ring: rgba(24, 160, 251, 0.4);
-        --focus-border: #18a0fb;
+        --focus-border: #6d5ef8;
+        --focus-ring: rgba(109, 94, 248, 0.28);
+        --link-color: #5b4be0;
+        --error-color: #c62828;
+        --icon-accent: #6d5ef8;
+
+        --button-primary-bg: linear-gradient(135deg, #6d5ef8, #4b3bd4);
+        --button-primary-text: #ffffff;
+        --button-primary-hover: linear-gradient(135deg, #5f50f0, #4232c4);
+        --button-primary-active: #4232c4;
+        --button-secondary-bg: #ffffff;
+        --button-secondary-text: #4b3bd4;
+        --button-secondary-border: #e6e4f2;
+        --button-secondary-hover: #f3f1ff;
+
+        --badge-bg: #e8e5ff;
+        --badge-text: #4b3bd4;
+
+        --shadow-button: 0 4px 12px rgba(75, 59, 212, 0.22);
+        --scrollbar-thumb: #c9c4e0;
+        --scrollbar-track: #f3f1ff;
+
+        color-scheme: light dark;
+        font-family: var(--font-sans);
+        font-size: 1rem;
     }
 
-    &.figma-dark {
-        --bg-color: #2c2c2c;
-        --text-color: #ffffff;
-        --text-secondary: #b3b3b3;
-        --border-color: #444444;
-        --input-bg: #1e1e1e;
+    .figma-light {
+        color-scheme: light;
+    }
 
-        --btn-primary-bg: #0d99ff;
-        --btn-primary-text: #ffffff;
-        --btn-primary-hover: #2bb0ff;
-        --btn-primary-active: #0082db;
+    .figma-dark {
+        --bg-color: #1e1833;
+        --surface-bg: #251e3e;
+        --surface-raised: #2c2447;
+        --surface-hover: #322950;
+        --surface-border: #332a52;
 
-        --btn-secondary-bg: #383838;
-        --btn-secondary-hover: #484848;
-        --btn-secondary-active: #585858;
+        --text-color: #f5f3ff;
+        --text-secondary: #b9b2d6;
+        --text-muted: #8f87b0;
+        --placeholder-color: #b9b2d6;
 
-        --focus-ring: rgba(13, 153, 255, 0.45);
-        --focus-border: #0d99ff;
+        --control-bg: #2c2447;
+        --control-text: #f5f3ff;
+        --control-border: #3a3159;
+        --control-border-hover: #4f4474;
+
+        --focus-border: #b9aeff;
+        --focus-ring: rgba(185, 174, 255, 0.3);
+        --link-color: #b9aeff;
+        --error-color: #ff9a8f;
+        --icon-accent: #b9aeff;
+
+        --button-primary-bg: linear-gradient(135deg, #6d5ef8, #4b3bd4);
+        --button-primary-text: #ffffff;
+        --button-primary-hover: linear-gradient(135deg, #7c6bff, #5b4be0);
+        --button-primary-active: #4232c4;
+        --button-secondary-bg: #251e3e;
+        --button-secondary-text: #c9c1ff;
+        --button-secondary-border: #3a3159;
+        --button-secondary-hover: #322950;
+
+        --badge-bg: #352b5c;
+        --badge-text: #cfc8ff;
+
+        --shadow-button: 0 4px 12px rgba(0, 0, 0, 0.3);
+        --scrollbar-thumb: #4a3f6e;
+        --scrollbar-track: #1e1833;
+
+        color-scheme: dark;
+    }
+
+    body {
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        accent-color: var(--focus-border);
+        scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+
+    ::selection {
+        background-color: var(--brand-soft);
+        color: var(--brand-900);
+    }
+
+    .figma-dark ::selection {
+        background-color: #4b3bd4;
+        color: #ffffff;
+    }
+
+    label {
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+        font-weight: 500;
+        line-height: 16px;
+    }
+
+    .mock-data--wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+        padding: 16px;
+    }
+
+    .form-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .form-group,
+    .button-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .error-text {
+        margin-block-start: 2px;
+        color: var(--error-color);
+        font-size: 0.6875rem;
+        line-height: 1.4;
     }
 }
 
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
-}
+@layer components {
+    /* Brand header */
+    .app-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 40px;
+    }
 
-.input-field, .select-field {
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    border-radius: 4px;
-    padding: 3px 6px;
+    .app-mark {
+        display: grid;
+        flex-shrink: 0;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--brand-500), var(--brand-900));
+        box-shadow: 0 4px 10px rgba(70, 48, 201, 0.22);
+    }
 
-    &:focus {
+    .app-mark svg {
+        display: block;
+        width: 40px;
+        height: 40px;
+    }
+
+    .app-titles {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .app-title {
+        margin: 0;
+        color: var(--text-color);
+        font-size: 0.9375rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .app-subtitle {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 0.71875rem;
+        line-height: 1.3;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .theme-badge {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        min-width: 52px;
+        height: 26px;
+        padding-inline: 10px;
+        border-radius: 999px;
+        color: var(--badge-text);
+        background-color: var(--badge-bg);
+        font-size: 0.59375rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1;
+    }
+
+    .theme-dark {
+        display: none;
+    }
+
+    .figma-dark .theme-light {
+        display: none;
+    }
+
+    .figma-dark .theme-dark {
+        display: inline;
+    }
+
+    /* Accordion: native <details>/<summary> disclosure. */
+    .accordion-group {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .accordion-item {
+        overflow: clip;
+        border: 1px solid var(--surface-border);
+        border-radius: 18px;
+        background-color: var(--surface-bg);
+    }
+
+    .accordion-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 46px;
+        padding-block: 0;
+        padding-inline: 16px;
+        color: var(--text-color);
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .accordion-header::-webkit-details-marker {
+        display: none;
+    }
+
+    .accordion-header:hover {
+        background-color: var(--surface-hover);
+    }
+
+    .accordion-header:focus-visible {
+        outline: 2px solid var(--focus-border);
+        outline-offset: -2px;
+    }
+
+    .accordion-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .accordion-label svg {
+        flex-shrink: 0;
+        color: var(--icon-accent);
+    }
+
+    .chevron-icon {
+        flex-shrink: 0;
+        color: var(--text-muted);
+    }
+
+    .accordion-item[open] .chevron-icon {
+        rotate: 180deg;
+    }
+
+    .accordion-content {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 4px 16px 16px;
+    }
+
+    /* Progressive enhancement: animate the native details content. */
+    .accordion-item::details-content {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        contain: layout;
+    }
+
+    .accordion-item:not([open])::details-content {
+        block-size: 0;
+    }
+
+    /* Buttons */
+    .btn-primary,
+    .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+        padding-block: 0;
+        padding-inline: 14px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        color: var(--button-text);
+        background: var(--button-bg);
+        font: inherit;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        line-height: 1.2;
+        cursor: pointer;
+    }
+
+    .btn-primary {
+        --button-bg: var(--button-primary-bg);
+        --button-text: var(--button-primary-text);
+        --button-hover: var(--button-primary-hover);
+        --button-active: var(--button-primary-active);
+        box-shadow: var(--shadow-button);
+    }
+
+    .btn-secondary {
+        --button-bg: var(--button-secondary-bg);
+        --button-text: var(--button-secondary-text);
+        --button-hover: var(--button-secondary-hover);
+        --button-active: var(--button-secondary-hover);
+        border-color: var(--button-secondary-border);
+    }
+
+    .btn-primary:hover,
+    .btn-secondary:hover {
+        background: var(--button-hover);
+    }
+
+    .btn-primary:active,
+    .btn-secondary:active {
+        background: var(--button-active);
+    }
+
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible {
+        outline: 2px solid var(--focus-border);
+        outline-offset: 2px;
+    }
+
+    .btn-primary:disabled,
+    .btn-secondary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+
+    .btn-link {
+        width: fit-content;
+        padding: 0;
+        border: 0;
+        color: var(--link-color);
+        background: none;
+        font: inherit;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-link:hover {
+        text-decoration: underline;
+    }
+
+    .btn-link:focus-visible {
+        outline: 2px solid var(--focus-border);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    /* Text fields */
+    input,
+    select,
+    textarea {
+        width: 100%;
+        min-height: 44px;
+        padding-block: 0;
+        padding-inline: 12px;
+        border: 1px solid var(--control-border);
+        border-radius: 12px;
+        color: var(--control-text);
+        background-color: var(--control-bg);
+        font: inherit;
+        font-size: 0.8125rem;
+        line-height: 1.3;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:hover,
+    select:hover,
+    textarea:hover {
+        border-color: var(--control-border-hover);
+    }
+
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
         border-color: var(--focus-border);
-        box-shadow: 0 0 0 2px var(--focus-ring);
-        outline: none;
-    }
-}
-
-[class^="btn-"] {
-    padding: 6px 12px;
-    border-radius: 4px;
-    width: 100%;
-    transition: background-color 0.12s ease, transform 0.08s ease;
-    color: var(--btn-text--color);
-    border: 1px solid var(--btn-border--color, transparent);
-    background-color: var(--btn-bg--color);
-    
-    &:hover {
-        background-color: var(--btn-bg--color);
+        outline: 2px solid var(--focus-border);
+        outline-offset: 1px;
+        box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
-    &:active {
-        background-color: var(--btn-bg--color);
-        transform: scale(0.98);
+    input::placeholder,
+    textarea::placeholder {
+        color: var(--placeholder-color);
+        opacity: 1;
     }
 
-    &:focus-visible {
-        outline: none;
-        box-shadow: 0 0 0 2px var(--focus-ring);
-    }
-}
-
-.btn-primary {
-    --btn-bg--color: var(--btn-primary-bg);
-    --btn-text--color: var(--btn-primary-text);
-
-    &:hover {
-        --btn-bg--color: var(--btn-primary-hover);
+    textarea.input-field {
+        min-block-size: 120px;
+        padding-block: 10px;
+        font-family: var(--font-mono);
+        font-size: 0.71875rem;
+        line-height: 1.45;
+        resize: vertical;
+        field-sizing: content;
     }
 
-    &:active {
-        --btn-bg--color: var(--btn-primary-active);
+    textarea.input-field.has-error {
+        border-color: var(--error-color);
     }
 
-    &#btn-batch-create {
-        margin-bottom: 6px;
+    textarea.input-field.has-error:focus-visible {
+        outline-color: var(--error-color);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--error-color) 22%, transparent);
     }
 
-}
+    /* Customizable select, when the browser supports it. */
+    @supports (appearance: base-select) {
+        select,
+        select::picker(select) {
+            appearance: base-select;
+        }
 
-.btn-secondary {
-    --btn-bg--color:  var(--btn-secondary-bg);
-    --btn-text--color:  var(--text-color);
-    --btn-border--color: var(--border-color);
+        select {
+            display: flex;
+            align-items: center;
+            padding-inline-end: 34px;
+            cursor: pointer;
+        }
 
-    &:hover {
-        --btn-bg--color: var(--btn-secondary-hover);
+        select::picker-icon {
+            content: "";
+            width: 12px;
+            height: 12px;
+            background-color: currentColor;
+            -webkit-mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 12 12' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 12 12' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2.5 4.5L6 8L9.5 4.5' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        }
+
+        select:open::picker-icon {
+            rotate: 180deg;
+        }
+
+        select::picker(select) {
+            margin-block-start: 4px;
+            padding: 4px;
+            border: 1px solid var(--control-border);
+            border-radius: 12px;
+            color: var(--control-text);
+            background-color: var(--surface-raised);
+            box-shadow: 0 12px 28px rgba(25, 25, 39, 0.16);
+        }
+
+        option {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.8125rem;
+        }
+
+        option:hover {
+            background-color: var(--surface-hover);
+        }
+
+        option:checked {
+            color: #ffffff;
+            background-color: var(--brand-700);
+        }
     }
 
-    &:active {
-        --btn-bg--color: var(--btn-secondary-active);
+    @media (prefers-reduced-motion: no-preference) {
+        .chevron-icon,
+        select::picker-icon {
+            transition: rotate 0.2s ease;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            transition: background-color 0.12s ease, scale 0.08s ease;
+        }
+
+        .btn-primary:active,
+        .btn-secondary:active {
+            scale: 0.98;
+        }
+
+        .accordion-item::details-content {
+            transition: block-size 0.3s ease-in-out, content-visibility 0.3s, display 0.3s;
+            transition-behavior: allow-discrete;
+        }
     }
-}
 
-.button-stack, .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
+    @media (pointer: coarse) {
+        .btn-primary,
+        .btn-secondary,
+        input,
+        select,
+        textarea {
+            min-block-size: 44px;
+        }
+    }
 
+    @media (forced-colors: active) {
+        .accordion-item {
+            border-color: CanvasText;
+        }
 
-.mock-data--wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin:0;
-    padding: 12px 24px;
-}
+        .btn-primary,
+        .btn-secondary,
+        input,
+        select,
+        textarea {
+            border-color: ButtonBorder;
+        }
 
-label {
-    margin: 0;
-    color: var(--text-color);
-    font-size: .9rem;
-}
+        .app-mark {
+            border: 1px solid CanvasText;
+        }
 
-.section-title {
-    color: var(--text-color);
-}
-
-/* Accordion */
-
-.accordion-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
-.accordion-item {
-  border: 1px solid var(--figma-color-border, #e5e5e5);
-  border-radius: 6px;
-  overflow: hidden;
-  background-color: var(--figma-color-bg, #ffffff);
-}
-
-.accordion-header {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 12px;
-  background: none;
-  border: none;
-  font-weight: 600;
-  font-size: 12px;
-  color: var(--figma-color-text, #333333);
-  cursor: pointer;
-  text-align: left;
-}
-
-.accordion-header:hover {
-  background-color: var(--figma-color-bg-hover, #f5f5f5);
-}
-
-.chevron-icon {
-  transition: transform 0.2s ease;
-}
-
-.accordion-item.active .chevron-icon {
-  transform: rotate(180deg);
-}
-
-.accordion-content {
-  display: none;
-  padding: 12px;
-  height: auto;
-  border-top: 1px solid var(--figma-color-border, #e5e5e5);
-  transition: all 0.2s ease-in-out;
-}
-
-.accordion-item.active .accordion-content {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+        :focus-visible {
+            outline: 2px solid Highlight;
+        }
+    }
 }

@@ -1,54 +1,86 @@
 const esbuild = require('esbuild');
 const fs = require('fs');
+const path = require('path');
 
 const isWatch = process.argv.includes('--watch');
+const rootDir = __dirname;
+const outDir = path.join(rootDir, 'dist');
 
-async function build() {
-  if (fs.existsSync('dist')) {
-    fs.rmSync('dist', { recursive: true, force: true });
-  }
-  fs.mkdirSync('dist');
+function inlineUiHtml(uiJs) {
+  let html = fs.readFileSync(path.join(rootDir, 'src/ui.html'), 'utf8').trim();
 
-  // 1. Build main thread code
-  const mainCtx = await esbuild.context({
-    entryPoints: ['src/code.ts'],
-    bundle: true,
-    outfile: 'dist/code.js',
-    target: 'es2017',
-    minify: !isWatch,
-  });
+  // The bundle is inlined below; drop the development-time references.
+  html = html.replace(/<script\s+src="\.?\/?ui\.js"><\/script>\s*/i, '');
+  html = html.replace(/<link\s+rel="stylesheet"\s+href="\.?\/?ui\.css"\s*\/?>\s*/i, '');
+  html = html.replace('</body>', `<script>\n${uiJs}\n</script>\n</body>`);
 
-  // 2. Build UI script into memory
-  const uiResult = await esbuild.build({
-    entryPoints: ['src/ui.ts'],
-    bundle: true,
-    write: false,
-    target: 'es2017',
-    minify: !isWatch,
-    loader: {
-      '.css': 'text', // Resolves "import './ui.css'" into a raw CSS string variable
-    },
-  });
-
-  const uiJsContent = uiResult.outputFiles[0].text;
-
-  // 3. Read HTML and inline the compiled script string directly
-  let htmlContent = fs.readFileSync('src/ui.html', 'utf8').trim();
-
-  // Strip external script tag if present and inject inlined bundle before </body>
-  htmlContent = htmlContent.replace('<script src="ui.js"></script>', '');
-  htmlContent = htmlContent.replace('</body>', `<script>\n${uiJsContent}\n</script>\n</body>`);
-
-  fs.writeFileSync('dist/ui.html', htmlContent);
-
-  if (isWatch) {
-    await mainCtx.watch();
-    console.log('Watching for changes...');
-  } else {
-    await mainCtx.rebuild();
-    await mainCtx.dispose();
-    console.log('Build complete.');
-  }
+  fs.writeFileSync(path.join(outDir, 'ui.html'), html);
 }
 
-build();
+let lastUiJs = '';
+
+// Write ui.html after every successful UI build so watch mode stays in sync.
+const inlineUiPlugin = {
+  name: 'inline-ui-html',
+  setup(build) {
+    build.onEnd((result) => {
+      if (result.errors.length > 0) return;
+      const uiJs = result.outputFiles?.[0]?.text;
+      if (!uiJs) return;
+      lastUiJs = uiJs;
+      inlineUiHtml(uiJs);
+    });
+  }
+};
+
+async function build() {
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const shared = {
+    bundle: true,
+    target: 'es2022',
+    minify: !isWatch,
+    sourcemap: isWatch ? 'inline' : false,
+    // Keep third-party license text in the published bundle.
+    legalComments: 'eof',
+    logLevel: 'info'
+  };
+
+  const mainCtx = await esbuild.context({
+    ...shared,
+    entryPoints: [path.join(rootDir, 'src/code.ts')],
+    outfile: path.join(outDir, 'code.js')
+  });
+
+  const uiCtx = await esbuild.context({
+    ...shared,
+    entryPoints: [path.join(rootDir, 'src/ui.ts')],
+    write: false,
+    loader: { '.css': 'text' },
+    plugins: [inlineUiPlugin]
+  });
+
+  if (isWatch) {
+    await Promise.all([mainCtx.watch(), uiCtx.watch()]);
+
+    // esbuild does not track ui.html, so re-inline it when it changes.
+    fs.watch(path.join(rootDir, 'src/ui.html'), () => {
+      if (!lastUiJs) return;
+      inlineUiHtml(lastUiJs);
+      console.log('Rebuilt ui.html');
+    });
+
+    console.log('Watching for changes...');
+    return;
+  }
+
+  await Promise.all([mainCtx.rebuild(), uiCtx.rebuild()]);
+  await Promise.all([mainCtx.dispose(), uiCtx.dispose()]);
+  console.log('Build complete.');
+}
+
+build().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
