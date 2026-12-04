@@ -7,8 +7,9 @@
 - **Name:** Mock Data Generator
 - **Figma plugin ID:** `1710446413169005392`
 - **Status:** Submitted to Figma Community review on 2026-12-04
-- **Branch:** `feature/modern-web-standards`
-- **Pull request:** [#1](https://github.com/soulpimp/figma_mock_data_plugin/pull/1)
+- **Branch:** `main`
+- **Pull request:** [#1](https://github.com/soulpimp/figma_mock_data_plugin/pull/1) (merged as `6193ffc`)
+- **Latest fix:** [#2](https://github.com/soulpimp/figma_mock_data_plugin/pull/2) (merged as `a1cbf94`)
 - **Build:** `npm run build` produces `dist/code.js` and `dist/ui.html`
 - **Local gate:** `npm run check` runs typecheck, tests, build, and build verification
 - **CI:** `.github/workflows/ci.yml` runs the same checks on Node 22 and 24
@@ -36,6 +37,11 @@
 - [ ] Run the restricted-network smoke test in `TESTING.md`.
 - [ ] Confirm the listing screenshots and description match the submitted build.
 - [ ] After approval, install from the Community listing and run one generation of each template.
+
+## Next update
+
+- [ ] Rebuild from `main` (`a1cbf94`) and publish a plugin update so the variant property lookup fix ships; the build currently in review predates it.
+- [ ] Confirm the update targets plugin ID `1710446413169005392` and does not create a new listing.
 
 ## Notes
 
