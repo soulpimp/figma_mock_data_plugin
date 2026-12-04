@@ -2,13 +2,24 @@
 
 ## Automated checks
 
-Run these before opening a pull request or publishing:
+Run the full local gate before opening a pull request or publishing:
+
+```bash
+npm run check
+```
+
+That runs, in order:
 
 ```bash
 npm run typecheck
 npm test
 npm run build
+npm run verify:build
 ```
+
+`npm run verify:build` checks that the manifest still points at `dist/code.js` and `dist/ui.html`, that the plugin ID is numeric, that network access is declared, and that the built UI has no external `ui.js` or `ui.css` references.
+
+The same checks run in GitHub Actions via `.github/workflows/ci.yml` on Node 22 and 24.
 
 `npm test` builds `test/core.test.ts` with esbuild and runs it with Node's built-in test runner. It covers:
 
@@ -94,7 +105,7 @@ Automated tests cannot cover the Figma canvas. Run this checklist in the desktop
 
 ### Publish smoke test
 
-- Run `npm run typecheck`, `npm test`, and `npm run build` from a clean checkout.
+- Run `npm run check` from a clean checkout.
 - Import the manifest and repeat the single-template, batch, table, and custom-JSON flows.
 - Confirm there are no console errors and no developer-facing error messages.
 

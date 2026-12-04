@@ -1,5 +1,7 @@
 # Mock Data Generator
 
+[![CI](https://github.com/soulpimp/figma_mock_data_plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/soulpimp/figma_mock_data_plugin/actions/workflows/ci.yml)
+
 A Figma plugin that inserts realistic mock user profiles, product cards, and data tables so you can design with content that looks like production data.
 
 ## Features
@@ -113,7 +115,7 @@ Current submission status: [STATUS.md](STATUS.md).
 Before submitting to the Figma Community:
 
 - Confirm `manifest.json` keeps the Figma-assigned plugin ID (`1710446413169005392`) so updates target the same listing.
-- Run `npm run typecheck` and `npm run build`.
+- Run `npm run check` (typecheck, tests, build, and build verification).
 - Test with the restricted network allowlist, offline, an empty selection, a wrong-type selection, a multi-page file, and mixed-font text.
 - Upload an icon (128×128), thumbnail (1920×1080), carousel screenshots, a tagline, description, category, and support contact in the publish dialog.
 - Complete the privacy policy and data-security disclosure.

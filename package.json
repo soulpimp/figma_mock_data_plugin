@@ -8,7 +8,9 @@
     "watch": "node build.js --watch",
     "typecheck": "tsc --noEmit",
     "test": "node test/build.js && node --test dist-test/*.test.js && node playground/test.js",
-    "test:playground": "node playground/test.js"
+    "test:playground": "node playground/test.js",
+    "verify:build": "node scripts/verify-build.js",
+    "check": "npm run typecheck && npm test && npm run build && npm run verify:build"
   },
   "keywords": [
     "figma",
