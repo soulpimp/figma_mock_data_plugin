@@ -2,6 +2,8 @@
 
 Use this when submitting the plugin to the Figma Community.
 
+Current submission status: [STATUS.md](STATUS.md).
+
 ## Prerequisites
 
 - Figma desktop app installed.

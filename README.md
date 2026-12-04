@@ -108,6 +108,8 @@ The SVG sources are included if you want to make changes.
 
 ## Publishing notes
 
+Current submission status: [STATUS.md](STATUS.md).
+
 Before submitting to the Figma Community:
 
 - Confirm `manifest.json` keeps the Figma-assigned plugin ID (`1710446413169005392`) so updates target the same listing.
