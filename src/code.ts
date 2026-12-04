@@ -25,7 +25,7 @@
 
 /// <reference types="@figma/plugin-typings" />
 import { faker } from '@faker-js/faker/locale/en';
-import { getAvatarUrl, matchesLayerName, type MockRecord } from './core';
+import { getAvatarUrl, getVariantOptions, matchesLayerName, type MockRecord } from './core';
 
 figma.showUI(__html__, {
   width: 350,
@@ -644,8 +644,11 @@ async function populateContainer(container: SceneNode, data: MockRecord) {
           } else if (propVal.type === 'VARIANT') {
             const mainComp = await container.getMainComponentAsync();
             if (mainComp && mainComp.parent?.type === 'COMPONENT_SET') {
-              const options = mainComp.parent.componentPropertyDefinitions[cleanPropName]?.variantOptions;
-              if (options?.includes(val)) {
+              const options = getVariantOptions(
+                mainComp.parent.componentPropertyDefinitions,
+                propName
+              );
+              if (options.includes(val)) {
                 container.setProperties({ [propName]: val });
               }
             }

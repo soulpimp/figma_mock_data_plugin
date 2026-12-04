@@ -59,6 +59,40 @@ export function matchesLayerName(layerName: string, key: string): boolean {
   return layerName.trim().toLowerCase().includes(normalizedKey);
 }
 
+export type ComponentPropertyDefinitions = Record<
+  string,
+  { variantOptions?: string[] }
+>;
+
+/**
+ * Resolve the variant options for an instance property.
+ *
+ * Figma keys `componentPropertyDefinitions` by the raw property name
+ * (for example `"State#123:0"`), which is the same key used by
+ * `InstanceNode.componentProperties`. Fall back to a base-name match so
+ * definitions keyed without the suffix still resolve.
+ */
+export function getVariantOptions(
+  definitions: ComponentPropertyDefinitions | undefined,
+  propertyName: string
+): string[] {
+  if (!definitions) return [];
+
+  const direct = definitions[propertyName]?.variantOptions;
+  if (direct) return direct;
+
+  const baseName = propertyName.split('#')[0].trim().toLowerCase();
+  if (!baseName) return [];
+
+  for (const [name, definition] of Object.entries(definitions)) {
+    if (name.split('#')[0].trim().toLowerCase() === baseName) {
+      return definition.variantOptions ?? [];
+    }
+  }
+
+  return [];
+}
+
 export function getAvatarUrl(style: string, seed: string, index: number = 0): string {
   if (style === 'photo' || style === 'pravatar') {
     // Real face portraits by index (no API key needed)

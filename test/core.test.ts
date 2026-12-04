@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getAvatarUrl, matchesLayerName, parseJsonRecords } from '../src/core';
+import { getAvatarUrl, getVariantOptions, matchesLayerName, parseJsonRecords } from '../src/core';
 
 test('parseJsonRecords rejects empty input', () => {
   const result = parseJsonRecords('   ');
@@ -100,4 +100,28 @@ test('getAvatarUrl falls back to avataaars for unknown styles', () => {
     getAvatarUrl('unknown-style', 'seed'),
     'https://api.dicebear.com/7.x/avataaars/png?seed=seed'
   );
+});
+
+test('getVariantOptions resolves definitions by raw property name', () => {
+  const definitions = {
+    'State#123:0': { variantOptions: ['Default', 'Hover'] }
+  };
+
+  assert.deepEqual(getVariantOptions(definitions, 'State#123:0'), ['Default', 'Hover']);
+});
+
+test('getVariantOptions falls back to the base property name', () => {
+  const definitions = {
+    'State#123:0': { variantOptions: ['Default', 'Hover'] }
+  };
+
+  assert.deepEqual(getVariantOptions(definitions, 'State'), ['Default', 'Hover']);
+  assert.deepEqual(getVariantOptions(definitions, 'state#999:1'), ['Default', 'Hover']);
+});
+
+test('getVariantOptions returns an empty list when unresolved', () => {
+  assert.deepEqual(getVariantOptions(undefined, 'State'), []);
+  assert.deepEqual(getVariantOptions({}, 'State'), []);
+  assert.deepEqual(getVariantOptions({ 'Size#1:0': { variantOptions: ['S'] } }, 'State'), []);
+  assert.deepEqual(getVariantOptions({ 'State#1:0': {} }, 'State'), []);
 });
